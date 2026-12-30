@@ -1,0 +1,23 @@
+[project]
+name = "grooming-bookings-audit"
+version = "1.0.0"
+description = "Seed data, access-control tests and report builder for the Grooming Bookings demo audit"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.27",
+  "pytest>=8",
+  "jinja2>=3.1",
+  "pygments>=2.18",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["audit/tests/security", "audit/tests/controls", "audit/tests/functional"]
+addopts = "-ra -q -p no:cacheprovider"
+markers = [
+  "finding(id): security test that proves (baseline) or guards against (fixed) one finding",
+  "control: access rule that was checked and found correct in the app as received",
+  "functional: a legitimate flow that must keep working after the fixes",
+]

@@ -8,3 +8,4 @@ __pycache__/
 .audit-baseline/
 audit/report/out/
 supabase/functions/.env
+audit/evidence/last-run.json
