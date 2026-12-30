@@ -58,7 +58,9 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          minLength={6}
+          minLength={mode === "signup" ? 10 : undefined}
+          hint={mode === "signup" ? "At least 10 characters." : undefined}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
         />
         <Button type="submit" disabled={busy} className="w-full">
           {mode === "signin" ? "Sign in" : "Create account"}
