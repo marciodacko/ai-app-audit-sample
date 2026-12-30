@@ -113,7 +113,7 @@ It is a review of code and configuration across six areas: authentication, data 
 I am Marcio Dacko, a senior engineer. I audit and fix apps built with AI tools, and I build AI agents that work inside real business systems.
 
 - [Order the audit on Upwork](https://www.upwork.com/services/product/development-it-a-production-readiness-audit-of-your-ai-built-app-lovable-bolt-cursor-2138074357187772076)
-- [Order the audit on Contra](https://contra.com/s/7AFZoovF-production-readiness-audit-for-ai-built-apps)
+- [Contra](https://contra.com/marcio_dacko_b1moukmq)
 - [LinkedIn](https://www.linkedin.com/in/marciodacko)
 
 I work asynchronously, in writing: you can explain your app in a recording or on a call, and I reply in writing within 24 hours on business days.
