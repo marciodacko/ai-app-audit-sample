@@ -39,17 +39,21 @@ export default function Salon() {
         .eq("active", true)
         .order("price_cents");
       setServices(serviceRows ?? []);
-      const { data: slotRows } = await supabase
-        .from("slot_availability")
-        .select("slot_id, starts_at, capacity, spots_left")
-        .eq("salon_id", salonRow.id)
-        .gte("starts_at", new Date().toISOString())
-        .order("starts_at")
-        .limit(12);
-      setSlots(slotRows ?? []);
+      await loadSlots(salonRow.id);
     }
     load();
   }, [slug]);
+
+  async function loadSlots(salonId: string) {
+    const { data: slotRows } = await supabase
+      .from("slot_availability")
+      .select("slot_id, starts_at, capacity, spots_left")
+      .eq("salon_id", salonId)
+      .gte("starts_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(12);
+    setSlots(slotRows ?? []);
+  }
 
   const service = services.find((item) => item.id === serviceId);
   const slot = slots.find((item) => item.slot_id === slotId);
@@ -73,7 +77,9 @@ export default function Salon() {
       await supabase.storage.from("pet-photos").upload(photoPath, file);
     }
 
-    await supabase.from("bookings").insert({
+    // The server decides the price and checks that the time is still free,
+    // so the answer has to be read: a refused booking must not look like a success.
+    const { error } = await supabase.from("bookings").insert({
       salon_id: salon.id,
       slot_id: slot.slot_id,
       service_id: service.id,
@@ -81,10 +87,18 @@ export default function Salon() {
       pet_name: petName,
       pet_notes: petNotes,
       photo_path: photoPath,
-      price_cents: service.price_cents,
     });
 
     setSubmitting(false);
+    if (error) {
+      await loadSlots(salon.id);
+      return toast(
+        error.message === "This time is full"
+          ? "Someone just took the last spot at this time. Pick another time or join the waitlist."
+          : `Your booking was not saved. ${error.message}.`,
+        "error",
+      );
+    }
     toast("Booked! See you soon.");
     navigate("/my");
   }
