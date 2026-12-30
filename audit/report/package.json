@@ -1,0 +1,10 @@
+{
+  "name": "grooming-bookings-audit-report",
+  "private": true,
+  "description": "Typefaces for the PDF report (SIL Open Font License). Installed with: npm ci --prefix audit/report",
+  "devDependencies": {
+    "@fontsource-variable/source-code-pro": "^5.2.7",
+    "@fontsource-variable/source-sans-3": "^5.2.9",
+    "@fontsource-variable/source-serif-4": "^5.2.9"
+  }
+}

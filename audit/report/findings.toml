@@ -1,0 +1,559 @@
+# Everything the report says in words lives here. Numbers, requests and responses
+# do not: build.py reads those from audit/evidence/*.json, and the code excerpts
+# from the files named below, located by the text of their first and last line.
+#
+# Inline markup understood by build.py: `code`, *emphasis* and [text](https://link).
+# Placeholders in braces are filled in by build.py: counts and versions from the
+# evidence ({findings}, {fixed}, {tests}, {supabase_cli}, {auth_version}) and page
+# numbers from the printed PDF ({p_f13} and the like).
+
+[report]
+title = "Production-readiness audit"
+subject = "Grooming Bookings"
+subject_line = "A demo booking app for pet grooming salons, built with AI coding tools on React and Supabase"
+kind = "Sample report"
+date = "December 30, 2026"
+version = "1.0"
+author = "Marcio Dacko"
+author_role = "Senior engineer"
+# Left empty, the report does not print a link to the repository.
+repo_url = "https://github.com/marciodacko/ai-app-audit-sample"
+
+[[report.links]]
+label = "Upwork"
+text = "upwork.com/freelancers/~017f059d8ba7275c4a"
+url = "https://www.upwork.com/freelancers/~017f059d8ba7275c4a"
+
+[[report.links]]
+label = "GitHub"
+text = "github.com/marciodacko"
+url = "https://github.com/marciodacko"
+
+# ---------------------------------------------------------------------------
+# Front page
+# ---------------------------------------------------------------------------
+[summary]
+sample_note = "The app is a demo I built for this report, with fictional data. Twelve of its {findings} flaws were planted, each one typical of AI-built apps; two more turned up during the work. The evidence is real: every request and response printed here was recorded from test runs. More on page {p_sample}."
+verdict = [
+  "As received, this app should not go live. The key that gives full control of the database was shipped inside the public site, so anyone could read, change or delete every record (F-01). Even without that key, a visitor who never signed in could read every customer's name, e-mail address and phone number, export any salon's customer list and mark any booking as paid. Any registered user could make themselves a platform admin.",
+  "{fixed} of the {findings} findings are now fixed, and the retest shows each attack refused. One is still open (F-13, page {p_f13}): closing it changes how people sign up, which is a decision for the app's owner. Four things are left for the owner before launch, and page {p_glance} lists them.",
+]
+plot_note = "Each dot is one finding. CVSS is the standard 0 to 10 severity score: further right is worse."
+about = [
+  "This is a sample of the report I deliver. Grooming Bookings is a demo app I built for it with AI coding tools, on the stack that AI app builders produce: React talking straight to Supabase. Twelve of its flaws are there on purpose, and each one is a pattern that turns up in real AI-built apps. The best-documented one is row-level security that is missing or wrong: a 2025 scan of 1,645 apps built with one AI app builder found it on 303 endpoints across 170 of them ([CVE-2025-48757](https://mattpalmer.io/posts/2025/05/statement-on-CVE-2025-48757/)).",
+  "Two findings were not planted. F-13 turned up while I retested the fix for F-09, and F-14 came out of a second review of the fixed app. All names and data in this report are fictional.",
+  "What is not staged is the evidence. Every request and response printed in this report was recorded from an automated test run against a local copy of the app, before and after the fixes. The repository behind the report holds the app, the tests and the fixes, each fix in its own commit (F-10 and F-12 share one), and one script reproduces both runs.",
+]
+packages = "I offer this audit at three levels. The written audit delivers the findings, the proof and the fix list by priority. The next level adds the fixes and their retests, normally for the five most critical findings. The largest level also delivers the automated tests, set up to run in CI on every change. In this sample I fixed every finding that a patch could close, to show what a fix looks like."
+author_note = "I have more than eight years of experience building web, mobile and back-end systems. I build AI agents that work inside real business systems and the full stack around them, and I audit and fix apps built with AI tools. I work asynchronously, in writing: you can explain your app in a recording or on a call, and I reply in writing within 24 hours on business days."
+app = "Grooming Bookings lets customers book pet grooming at independent salons. A customer picks a service and a time slot, adds a note and a photo of the pet, and can join a waitlist when a time slot is full. A salon has an owner and groomers, who see their day, their customers and their team; payments arrive through a Stripe webhook. The platform has admins. It is a React single-page app that talks straight to Supabase (Postgres with row-level security, Auth, Storage and one Edge Function) with the public key that every visitor's browser receives. Supabase calls that key the anon, or publishable, key."
+
+[[summary.owner_actions]]
+action = "Replace the exposed service-role key in the hosted project"
+source = "F-01"
+page = "{p_f01_owner}"
+
+[[summary.owner_actions]]
+action = "Apply the sign-up settings to the hosted project and connect an SMTP provider"
+source = "F-09"
+page = "{p_f09_owner}"
+
+[[summary.owner_actions]]
+action = "Choose how people sign up, to close the open finding"
+source = "F-13"
+page = "{p_f13_options}"
+
+[[summary.owner_actions]]
+action = "Send one Stripe test payment to the deployed webhook"
+source = "Observations"
+page = "{p_obs_stripe}"
+
+[[summary.causes]]
+cause = "Database access rules are missing or wrong"
+findings = ["F-02", "F-03", "F-04", "F-05", "F-06", "F-07", "F-11", "F-14"]
+
+[[summary.causes]]
+cause = "Rules are enforced only in the browser"
+findings = ["F-10", "F-12"]
+
+[[summary.causes]]
+cause = "Sign-up trusts an e-mail address before it is proven"
+findings = ["F-09", "F-13"]
+
+[[summary.causes]]
+cause = "A secret key is shipped to the browser"
+findings = ["F-01"]
+
+[[summary.causes]]
+cause = "The payment webhook trusts any caller"
+findings = ["F-08"]
+
+# ---------------------------------------------------------------------------
+# The six areas every audit covers
+# ---------------------------------------------------------------------------
+[[areas]]
+name = "Authentication"
+checked = "Sign-up, sign-in, e-mail confirmation, password rules and how roles are assigned."
+received = "No e-mail confirmation. Six-character passwords. A staff invitation could be claimed by anyone (F-09)."
+now = "Confirmation required, ten-character minimum. One finding open (F-13)."
+
+[[areas]]
+name = "Data access rules"
+checked = "Every table, view, function and bucket the public key can reach, in six roles from visitor to admin."
+received = "9 findings (F-02 to F-07, F-11, F-12, F-14). 9 other rules were already right."
+now = "All 9 fixed and retested."
+
+[[areas]]
+name = "Secrets"
+checked = "The built site, the repository and the example environment files."
+received = "The service-role key, which skips every access rule, was in the public JavaScript (F-01)."
+now = "Removed from the site. Owner action: replace the key."
+
+[[areas]]
+name = "Payments and webhooks"
+checked = "Who sets the price, who can mark a booking as paid, and what the Stripe webhook accepts."
+received = "Forged payment events accepted (F-08). Price and paid status set by the customer (F-10)."
+now = "Both fixed. Not tested against a live Stripe account."
+
+[[areas]]
+name = "Error handling"
+checked = "What the app does when the server refuses or fails, and what the server reveals."
+received = "“Booked!” shown after a refusal (part of F-12). Raw error text from the webhook. No error boundary."
+now = "Form and webhook fixed. An error boundary is still recommended."
+
+[[areas]]
+name = "Deployment"
+checked = "Default privileges of new tables, auth settings in the repository, dependencies, tests, monitoring."
+received = "New tables open to visitors by default. No tests, no CI, no error monitoring."
+now = "New tables closed to visitors. {tests} tests ready for CI. Monitoring recommended."
+
+# ---------------------------------------------------------------------------
+# Findings
+# ---------------------------------------------------------------------------
+[[findings]]
+id = "F-01"
+title = "The service-role key ships in the JavaScript every visitor downloads"
+short = "Service-role key in the public JavaScript"
+area = "Secrets"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+cwe = [798, "Use of Hard-coded Credentials"]
+status = "fixed"
+effort = 1.5
+where = ["src/integrations/supabase/admin.ts", "src/pages/Admin.tsx", ".env.example"]
+summary = "The admin page created a second Supabase client with the service-role key, read from an environment variable whose name starts with `VITE_`. Vite copies every variable with that prefix into the public JavaScript. The service-role key skips row-level security, so the rules in the database stop applying to whoever copies it out of the file."
+impact = "Anyone can read, change or delete every row of every table and manage every account through the Auth admin API. It needs no account and no skill: the key is a string in a public file."
+fix = "The admin page now reads the `profiles` table with the admin's own session, and row-level security decides what comes back (the fix for F-07 closes that table to everyone else). The second client and the variable are gone, and a test scans the built site for privileged keys."
+owner_action = "Replace the exposed key in the hosted project, following Supabase's guide for leaked keys: create new keys, move the site and every server-side service to them, then disable the old ones. The old key has to be treated as public, because removing it from the code does not take it back from anyone who already downloaded the site. It could also write, so look for accounts and rows that were created or changed while it was exposed."
+missing_after = "Not possible: there is no key to copy."
+refs = [
+  ["Supabase: Understanding API keys", "https://supabase.com/docs/guides/getting-started/api-keys"],
+  ["Supabase: Rotate a leaked API key", "https://supabase.com/docs/guides/security/rotate-leaked-api-keys"],
+  ["Vite: Env variables and modes", "https://vite.dev/guide/env-and-mode"],
+]
+
+[[findings.excerpts]]
+file = "src/pages/Admin.tsx"
+start = "  useEffect(() => {"
+end = "  }, [isAdmin, toast]);"
+
+[[findings]]
+id = "F-02"
+title = "Any user can make themselves a platform admin"
+short = "Any user can become a platform admin"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+cwe = [915, "Improperly Controlled Modification of Dynamically-Determined Object Attributes"]
+status = "fixed"
+effort = 0.5
+where = ["Policies on public.profiles", "supabase/migrations/20261229100000_initial_schema.sql"]
+summary = "Row-level security decides which rows a user may write, not which columns. The policy “Users can update their own profile” let a user rewrite their whole row, and the role is stored in that row. One request that sets `role` to `admin` on the user's own profile is accepted."
+impact = "Any account can make itself an admin and then, through the admin policies, read and change the bookings, services and staff of every salon."
+fix = "The fix uses column privileges. Through the API a signed-in user can update their name and phone number and nothing else on a profile. Profiles are created only by the sign-up trigger, and roles are assigned on the server."
+missing_before = "Not needed: the account worked without confirming the address."
+refs = [["Supabase: Column Level Security", "https://supabase.com/docs/guides/database/postgres/column-level-security"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090200_f02_profile_role_is_not_writable.sql"
+start = "revoke insert, update on table public.profiles from anon, authenticated;"
+end = "  with check ((select auth.uid()) = id);"
+
+[[findings]]
+id = "F-03"
+title = "The waitlist table has no row-level security"
+short = "Waitlist table has no row-level security"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L"
+cwe = [862, "Missing Authorization"]
+status = "fixed"
+effort = 1.0
+where = ["Table public.waitlist", "supabase/migrations/20261229104000_waitlist.sql"]
+summary = "The waitlist table was created without row-level security, and on this stack every new table in the `public` schema is granted to visitors by default. With the public key alone, anyone can read and delete every waitlist entry and add fake ones."
+impact = "The names and phone numbers of everyone waiting for a spot are public. An outsider can also empty a salon's waitlist or fill it with fake entries."
+fix = "Row-level security is on. A customer manages their own entries, the team of a salon sees and clears the entries of that salon, and visitors have no access. A separate hardening migration stops new tables from being granted to visitors by default."
+note = "Granting new tables to visitors is the default of this local stack and of older hosted projects. In April 2026 Supabase announced that new tables stop being exposed automatically, so the hosted project may behave differently: check its default privileges."
+refs = [
+  ["Supabase: Row Level Security", "https://supabase.com/docs/guides/database/postgres/row-level-security"],
+  ["Supabase: Securing your API", "https://supabase.com/docs/guides/api/securing-your-api"],
+  ["Supabase changelog: tables not exposed automatically", "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"],
+]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090300_f03_waitlist_row_level_security.sql"
+start = "alter table public.waitlist enable row level security;"
+end = "  );"
+more = "Five more policies in the file: view and leave for customers, view and clear for the salon team, all for admins."
+
+[[findings]]
+id = "F-04"
+title = "Staff of one salon can read and change the bookings of every salon"
+short = "Staff can read and change other salons' bookings"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"
+cwe = [863, "Incorrect Authorization"]
+status = "fixed"
+effort = 0.5
+where = ["Staff policies on public.bookings", "supabase/migrations/20261229101000_staff_and_invites.sql"]
+summary = "The two staff policies on bookings test whether the user is staff with a subquery that compares `salon_id` with `salon_id`. Inside the subquery both names mean the staff table's column, so the test is true for anyone who is staff anywhere."
+impact = "A groomer at one salon can read every other salon's bookings, including the notes customers wrote for their own salon (the demo data has a gate code in one), and can cancel or edit them."
+fix = "Both policies now hand the booking's salon to a helper function that answers one question: is the caller the owner or staff of this salon? The helper lives in a schema the API does not expose."
+refs = [["Supabase: Row Level Security", "https://supabase.com/docs/guides/database/postgres/row-level-security"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090400_f04_staff_policies_check_the_right_salon.sql"
+start = "-- The old policies compared a column with itself:"
+end = "  with check (private.is_salon_member(bookings.salon_id));"
+
+[[findings]]
+id = "F-05"
+title = "A dashboard view returns every booking, with contact details, to anyone"
+short = "Dashboard view returns every booking to anyone"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+cwe = [862, "Missing Authorization"]
+status = "fixed"
+effort = 0.5
+where = ["View public.booking_details", "supabase/migrations/20261229102000_dashboard_views_and_export.sql"]
+summary = "The salon dashboard reads a view, `booking_details`, that joins bookings with customer names, e-mail addresses and phone numbers. In Postgres a view runs with the rights of its owner unless told otherwise, so the row-level security on the tables underneath did not apply. The view was also readable with the public key."
+impact = "Without signing in, anyone can download every booking of every salon together with the customer's name, e-mail address, phone number and notes."
+fix = "The view now runs with the rights of whoever queries it (`security_invoker`), so the existing policies decide what each person sees, and visitors can no longer read it. The public availability view got the same treatment and takes its one sensitive number from a function that returns a count and nothing else."
+refs = [["Supabase: Row Level Security", "https://supabase.com/docs/guides/database/postgres/row-level-security"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090500_f05_views_run_with_the_callers_rights.sql"
+start = "alter view public.booking_details set (security_invoker = on);"
+end = "grant select on table public.booking_details to authenticated;"
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090500_f05_views_run_with_the_callers_rights.sql"
+start = "create view public.slot_availability"
+end = "from public.slots s;"
+
+[[findings]]
+id = "F-06"
+title = "Anyone can call the customer export function"
+short = "Anyone can call the customer export function"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+cwe = [862, "Missing Authorization"]
+status = "fixed"
+effort = 0.5
+where = ["Function public.export_salon_customers", "supabase/migrations/20261229102000_dashboard_views_and_export.sql"]
+summary = "`export_salon_customers` is a database function that runs with its owner's rights (`SECURITY DEFINER`) and never asks who is calling. New functions in the `public` schema can be executed by visitors by default, and the API exposes each one as an endpoint."
+impact = "One request with a salon's ID returns its whole customer list: name, e-mail address, phone number, number of bookings and total spent. No sign-in needed."
+fix = "The function now runs with the caller's rights, so row-level security applies inside it. It refuses callers who are neither the salon's owner nor a platform admin, and visitors cannot execute it at all. The dashboard already showed the export only to owners; the server now agrees."
+refs = [["Supabase: Securing your API", "https://supabase.com/docs/guides/api/securing-your-api"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090600_f06_customer_export_checks_the_caller.sql"
+start = "  if not ("
+end = "  end if;"
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090600_f06_customer_export_checks_the_caller.sql"
+start = "revoke execute on function public.export_salon_customers(uuid) from public, anon;"
+end = "grant execute on function public.export_salon_customers(uuid) to authenticated, service_role;"
+
+[[findings]]
+id = "F-07"
+title = "User profiles and the staff list, with pending invitations, are public"
+short = "Profiles and staff list are public"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+cwe = [732, "Incorrect Permission Assignment for Critical Resource"]
+status = "fixed"
+effort = 1.0
+where = ["Policies on public.profiles and public.salon_staff"]
+summary = "Two policies named “viewable by everyone” return every row of `profiles` and `salon_staff` to anyone holding the public key. Each profile holds a name, an e-mail address, a phone number and a role. The staff table also lists the e-mail addresses of people who were invited and have not signed up yet."
+impact = "A complete list of users with contact details and roles, ready for phishing, plus the list of invited addresses that F-09 turns into staff access."
+fix = "A user sees their own profile. The team of a salon sees the profiles of that salon's customers. Admins see all. Staff see their own membership; owners and admins already saw their team through other policies. Visitors can read neither table."
+note = "A customer of a salon is someone with a booking there. F-14 shows why that is only safe once a booking can be created by its customer alone."
+refs = [["Supabase: Row Level Security", "https://supabase.com/docs/guides/database/postgres/row-level-security"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090700_f07_profiles_and_staff_are_private.sql"
+start = 'create policy "Users can view their own profile"'
+end = "revoke all on table public.profiles from anon;"
+
+[[findings]]
+id = "F-08"
+title = "The payment webhook marks bookings as paid for anyone who calls it"
+short = "Payment webhook accepts forged events"
+area = "Payments and webhooks"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+cwe = [347, "Improper Verification of Cryptographic Signature"]
+status = "fixed"
+effort = 2.0
+where = ["supabase/functions/payment-webhook/index.ts"]
+summary = "The function that receives Stripe events did not verify the Stripe signature. It accepted any request that looked like a completed checkout and marked the booking named in it as paid. It also never compared the amount paid with the price of the booking."
+impact = "Anyone can mark any booking as paid without paying. Booking IDs are random, but F-05 handed all of them to visitors, and a customer always knows the ID of their own booking. A real payment of one dollar would also settle a booking of any price."
+fix = "The function verifies the signature with Stripe's own library, which also rejects a delivery whose signature is more than five minutes old. It settles a booking only when the payment status is paid and the currency and amount match the price. A repeated or replayed event changes nothing, because only an unpaid booking is updated. Internal errors go to the log, not into the response."
+note = "Tested with events signed locally with Stripe's signing scheme, not against a live Stripe account. One signing secret means one Stripe account: paying each salon through its own account needs Stripe Connect, which the app does not have."
+refs = [["Stripe: Receive Stripe events in your webhook endpoint", "https://docs.stripe.com/webhooks"]]
+
+[[findings.excerpts]]
+file = "supabase/functions/payment-webhook/index.ts"
+start = "  // 1. Only Stripe can sign this exact body. Stripe's library also refuses"
+end = '    return reply({ error: "Invalid signature" }, 400);'
+extra = 1
+
+[[findings.excerpts]]
+file = "supabase/functions/payment-webhook/index.ts"
+start = '  if (!booking || session.currency !== "usd" || session.amount_total !== booking.price_cents) {'
+end = '    .eq("paid", false);'
+
+[[findings]]
+id = "F-09"
+title = "A staff invitation is claimed by whoever signs up with the invited e-mail"
+short = "Staff invitation claimed by anyone"
+area = "Authentication"
+vector = "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
+cwe = [304, "Missing Critical Step in Authentication"]
+status = "fixed"
+effort = 1.5
+where = ["Trigger public.handle_new_user", "supabase/config.jsonc (auth.email)"]
+summary = "When an owner invites a groomer by e-mail, a row waits in the staff table. The sign-up trigger linked any new account with that e-mail address to the salon at once, and the project did not ask people to confirm their address. Typing an invited address into the sign-up form was enough to join the team. F-07 made the invited addresses public."
+impact = "An outsider becomes staff of a salon: they can read its bookings and its customers' contact details, and change the bookings."
+score_note = "Scored with high attack complexity (AC:H) because it works only while an invitation is waiting to be accepted, which the attacker cannot bring about."
+fix = "The fix has two parts. The project now requires e-mail confirmation, and the link between account and salon is made only once the address is confirmed. The sign-up screen tells people to check their inbox."
+owner_action = "Both settings behind this fix, e-mail confirmation and the ten-character password minimum, are in `supabase/config.jsonc`, which configures the local stack. In the hosted project, turn on e-mail confirmation and set the password minimum in the dashboard, and connect a custom SMTP provider: Supabase's built-in mail service delivers only to the project's own team and is not meant for production. Until then this fix is half applied."
+note = "Retesting this fix surfaced a variant that confirmation alone does not stop. It is reported as F-13."
+missing_after = "Not reached: the account has no access."
+missing_before = "Not needed: sign-up had already signed the account in."
+refs = [["Supabase: Send emails with custom SMTP", "https://supabase.com/docs/guides/auth/auth-smtp"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230090900_f09_invitations_need_a_confirmed_email.sql"
+start = "create function private.link_staff_invitations()"
+end = "  execute function private.link_staff_invitations();"
+
+[[findings.excerpts]]
+file = "supabase/config.jsonc"
+start = '    "email": {'
+end = '      "enable_confirmations": true,'
+
+[[findings]]
+id = "F-10"
+title = "The customer decides the price and can mark a booking as paid"
+short = "Customer sets the price and the paid status"
+area = "Payments and webhooks"
+vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N"
+cwe = [472, "External Control of Assumed-Immutable Web Parameter"]
+status = "fixed"
+effort = 2.0
+where = ["src/pages/Salon.tsx", "Customer policies on public.bookings"]
+summary = "The booking form sent the price along with the booking, and the server stored what it was sent. The update policy let customers edit their own bookings without limiting which fields. A request sent straight to the API can book a full groom for one dollar, flag it as already paid or lower the price afterward."
+impact = "Lost revenue and unreliable books: the dashboard shows bookings as paid that never were, at prices the salon never set."
+fix = "A database trigger now sets every field that involves money. The price comes from the service, a new booking starts unpaid, and only the salon team, a platform admin or a verified payment event can record a payment. Customers can still edit pet details and cancel."
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230091000_f10_f12_booking_rules_on_the_server.sql"
+start = "    -- F-10: the server sets everything that decides money."
+end = "    new.payment_ref := null;"
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230091000_f10_f12_booking_rules_on_the_server.sql"
+start = "    -- F-10: the salon records payments and outcomes. A customer may edit the"
+end = "        raise exception 'A customer can only cancel a confirmed booking'"
+extra = 3
+
+[[findings]]
+id = "F-11"
+title = "Customers can overwrite, delete and list each other's pet photos"
+short = "Pet photos open to every signed-in user"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L"
+cwe = [732, "Incorrect Permission Assignment for Critical Resource"]
+status = "fixed"
+effort = 1.5
+where = ["Storage bucket pet-photos", "supabase/migrations/20261229103000_pet_photos_storage.sql"]
+summary = "The storage policies of the `pet-photos` bucket only asked whether the user was signed in. Any account could replace or delete any file. The bucket could be listed without signing in, and it accepted any type of file, up to the project-wide limit of 50 MiB."
+impact = "One customer can deface or erase another customer's photos. The bucket can also be used to host arbitrary files at the project's storage address, at the app owner's cost."
+fix = "Each customer writes only inside a folder named after their own user ID. The bucket accepts JPEG, PNG and WebP up to 5 MB and can no longer be listed. Photos are still served by public link, so anyone who has a photo's link can open it; today only the customer's own bookings page shows them. A booking can only point to a photo in its own customer's folder."
+note = "The bucket checks the type an upload declares, not the file's content: a file sent as `image/png` is stored whatever it contains, and is served back as an image. In a project that already has files, a one-off script has to move them into their owners' folders. The demo had none."
+refs = [["Supabase: Storage access control", "https://supabase.com/docs/guides/storage/security/access-control"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230091100_f11_pet_photos_belong_to_their_owner.sql"
+start = "update storage.buckets"
+end = "where id = 'pet-photos';"
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230091100_f11_pet_photos_belong_to_their_owner.sql"
+start = 'create policy "Customers can upload pet photos to their own folder"'
+end = "  );"
+more = "Three more policies in the file apply the same test to listing, replacing and deleting."
+
+[[findings]]
+id = "F-12"
+title = "Booking rules live only in the browser, so a time slot can be overbooked"
+short = "Booking rules only in the browser: overbooking"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:L"
+cwe = [602, "Client-Side Enforcement of Server-Side Security"]
+status = "fixed"
+effort = 1.5
+where = ["src/pages/Salon.tsx", "Table public.bookings"]
+summary = "Only the booking form checked that a time slot still had a free spot, that it was in the future and that the service belonged to the salon. The API accepted whatever it was sent, so simultaneous requests for the last spots in a time slot were all stored. The form also ignored the server's response and showed “Booked!” even when a booking had failed."
+impact = "More dogs than groomers at the same hour, bookings for time slots that have passed, and customers who believe they hold a booking that was never saved."
+fix = "The trigger added for F-10 also checks every booking in the database. Requests for the same time slot queue on a lock, so two of them cannot both take the last spot. The form now reads the response: when a booking is refused, it shows a clear message and refreshes the available times."
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230091000_f10_f12_booking_rules_on_the_server.sql"
+start = "  -- F-12: capacity. Checked when a booking takes a spot it did not hold before."
+end = "      raise sqlstate 'PT409' using message = 'This time is full';"
+extra = 2
+
+[[findings]]
+id = "F-13"
+title = "A stranger can register someone else's e-mail address and get into the account once its owner confirms it"
+short = "Stranger pre-registers someone else's e-mail"
+area = "Authentication"
+vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N"
+cwe = [1390, "Weak Authentication"]
+status = "open"
+effort_text = "4 to 6"
+where = ["Supabase Auth sign-up", "src/pages/Login.tsx"]
+summary = "This one was not planted: it turned up while retesting the fix for F-09. Attacks of this kind are known as account pre-hijacking. A stranger signs up with an address that is not theirs. The account waits unconfirmed, and the stranger cannot use it. The confirmation e-mail goes to the address's real owner, and if they open the link, the account is confirmed with the stranger's password. The same happens when the real owner signs up on their own later: the auth server responds as usual and sends a new confirmation e-mail, but it keeps the password from the first sign-up, so the stranger's password opens the account and the owner's does not."
+impact = "Takeover of the accounts of people who have not signed up yet. For an invited groomer, who expects an e-mail from this app, it again ends in staff access to a salon."
+score_note = "Scored with user interaction required (UI:R): the address's real owner has to open a confirmation link. Observed on the local stack (Supabase Auth {auth_version}); confirm it on the hosted project before choosing an option."
+open_reason = "It is open because closing it changes how people sign up, and that choice belongs to the app's owner."
+options = [
+  "Sign up without a password. An e-mail link or code proves the mailbox first, and a password, if the product wants one, is set afterward. About 4 to 6 hours with screens and tests.",
+  "Keep the form, and when an address is confirmed discard any password set before that moment, then ask the person to choose one. About 4 to 6 hours.",
+  "As a stopgap, delete unconfirmed accounts after 24 hours. About 1 hour. It narrows the window and does not close it, because a stranger can register the address again.",
+]
+recommendation = "Option 1. It removes the cause, because no password exists before the mailbox is proven, and Supabase Auth supports it without extra services. Option 3 can ship the same day while option 1 is built."
+missing_before = "No confirmation e-mail: the address was never checked."
+refs = [
+  ["Sudhodanan and Paverd: Pre-hijacked accounts (2022)", "https://arxiv.org/abs/2205.10174"],
+  ["Supabase: Passwordless email logins", "https://supabase.com/docs/guides/auth/auth-email-passwordless"],
+]
+
+[[findings]]
+id = "F-14"
+title = "A salon can create bookings in other people's names, and any account can open a salon"
+short = "Salon can book in anyone's name"
+area = "Data access rules"
+vector = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
+cwe = [639, "Authorization Bypass Through User-Controlled Key"]
+status = "fixed"
+effort = 0.5
+where = ["Policies on public.bookings and public.salons", "supabase/migrations/20261229100000_initial_schema.sql"]
+summary = "This one was not planted either: it came out of a second review of the fixed app. The policy “Owners can manage salon bookings” covered every operation, so the owner of a salon could also insert a booking with any user's ID as the customer. And the policy “Users can create their own salon” let every signed-in account become an owner, although no screen of the app creates a salon."
+impact = "A stranger can list a salon under a real salon's name and put a booking into another person's account, with a “Pay online” button that leads wherever the stranger chooses. After the fix for F-07 a booking is also what makes someone a salon's customer, so the same request let any salon owner read the name, e-mail address and phone number of any user whose ID they knew. The IDs of salon owners are public."
+fix = "Both policies are gone. A booking is created by its customer, and the salon team reads and updates the bookings of its own salon through the policies fixed in F-04. Salons are added by a platform admin. If owners should sign up on their own one day, the policy has to come back together with an approval step."
+missing_before = "Not needed: the account worked without confirming the address."
+missing_after = "Not reached: the salon was not created."
+refs = [["Supabase: Row Level Security", "https://supabase.com/docs/guides/database/postgres/row-level-security"]]
+
+[[findings.excerpts]]
+file = "supabase/migrations/20261230091300_f14_bookings_are_created_by_their_customer.sql"
+start = 'drop policy "Owners can manage salon bookings" on public.bookings;'
+end = 'drop policy "Users can create their own salon" on public.salons;'
+
+# ---------------------------------------------------------------------------
+# Observations: things worth knowing that are not scored findings
+# ---------------------------------------------------------------------------
+[[observations]]
+title = "The exposed service-role key has to be replaced"
+status = "Owner action"
+text = "Removing the key from the code (F-01) does not take it back from anyone who downloaded the site. Follow Supabase's guide for leaked keys in the hosted project, and update every server-side service that uses the key."
+
+[[observations]]
+title = "The sign-up settings have to be applied to the hosted project"
+status = "Owner action"
+text = "E-mail confirmation and the ten-character password minimum (F-09) are set in `supabase/config.jsonc` for the local stack. The hosted project needs the same two settings in its dashboard, and a custom SMTP provider to deliver the confirmation e-mails."
+
+[[observations]]
+title = "The “Pay online” link is whatever address the salon types"
+status = "Decision needed"
+text = "A salon owner sets the payment link of each service, and customers see it as a button. Restricting it to Stripe's payment-link addresses would stop a salon account, or someone who takes one over, from sending customers elsewhere."
+
+[[observations]]
+title = "One account can book every free spot"
+status = "Decision needed"
+text = "Capacity is now enforced, but nothing limits how often one customer books or joins a waitlist. The usual answers are a limit per customer, a deposit or a rate limit."
+
+[[observations]]
+title = "Default privileges for new tables and functions are still too open"
+status = "Recommended"
+text = "After the hardening migration a new table is closed to visitors, but signed-in users still get it by default, and a new function in the `public` schema can still be called by anyone, which is how F-06 happened. Every new table needs row-level security, and every new function an explicit `revoke`, in the migration that creates it. Supabase's guide has the statements that change these defaults."
+ref = ["Supabase: Securing your API", "https://supabase.com/docs/guides/api/securing-your-api"]
+
+[[observations]]
+title = "The React app has no error boundary"
+status = "Recommended"
+text = "An error while a page renders leaves a blank screen. One component around the routes fixes it."
+
+[[observations]]
+title = "No tests, CI or error monitoring"
+status = "Recommended"
+text = "The app arrived with none. The {tests} tests behind this report run in a few seconds and can become a CI job. An error tracker would show failed bookings and webhook errors as they happen."
+
+[[observations]]
+title = "Settings that live only in the hosted project"
+status = "Not tested"
+text = "CAPTCHA on sign-up, leaked-password protection and the production rate limits are set in the Supabase dashboard, not in the repository, so they were outside this review. The local configuration raises the rate limits so the tests can sign in many times; production should keep the defaults."
+ref = ["Supabase: Password security", "https://supabase.com/docs/guides/auth/password-security"]
+
+[[observations]]
+title = "Stripe itself was not part of the test environment"
+key = "obs_stripe"
+status = "Not tested"
+text = "The webhook was tested with events signed locally with Stripe's signing scheme. Before launch, send test-mode events from Stripe to the deployed function and watch one booking get settled."
+
+[[observations]]
+title = "Done along the way"
+status = "Done"
+text = "`search_path` pinned on the functions that run with their owner's rights. Indexes on the columns the new access rules look up: bookings by salon, customer and slot, staff by user, salons by owner. Minimum password length raised from 6 to 10. Default table grants to visitors removed. `npm audit` reported no known vulnerabilities on the audit date."
+
+# ---------------------------------------------------------------------------
+# Scope, method and limits
+# ---------------------------------------------------------------------------
+[method]
+scope = "The app as received (git tag `audit-baseline`): 15 front-end source files, 6 database migrations, 1 Edge Function and the Supabase settings kept in the repository."
+environment = "A local Supabase stack in Docker (CLI {supabase_cli}: Postgres 17, Auth {auth_version}, the REST API, Storage and the Edge Runtime) with fictional data: 13 accounts, 2 salons, 6 services, 48 time slots and 13 bookings."
+steps = [
+  "Read the code and the configuration.",
+  "List everything the public key can reach (tables, views, functions, the storage bucket, the webhook) and write down, for each one, who should be able to do what.",
+  "Turn each rule into an automated test that sends real requests to a local copy of the app as a visitor, a new sign-up, a customer, a groomer, a salon owner and an admin.",
+  "Record each broken rule as a finding, with its requests and responses as proof. List each rule that held under “What was already right”.",
+  "Fix each finding in its own commit (F-10 and F-12 share one, because one trigger closes both), then run every test again on a database rebuilt from scratch. The finding's tests must now pass, and everything else must still pass.",
+  "Review the fixed app once more, looking for ways around the fixes. That pass produced F-14.",
+]
+each_commit = "Each fix was also checked on its own. At every commit the database was rebuilt and the whole suite run: each fix commit closes its own finding (F-10 and F-12 share one), none reopens an earlier one, and the checks and user flows pass at every commit."
+read_only = "Checked by reading the code, with no finding: the React code never injects raw HTML, and no database function builds SQL from text."
+not_tested = [
+  "Settings that exist only in the hosted Supabase project, including whether e-mail confirmation is on there.",
+  "The live Stripe integration.",
+  "The screens in a browser. The tests send the requests the screens send; they do not click through the interface.",
+  "The GraphQL API, which is not enabled in the local stack.",
+  "Password reset, which the app does not offer, and what the sign-up and sign-in responses reveal about who has an account.",
+  "Load, denial of service and abuse at volume.",
+  "The source code of third-party packages (only their published advisories).",
+  "Hosting, DNS, e-mail delivery, CORS and the security headers of the deployed site.",
+  "Social engineering, and anything that needs a real user's device.",
+]
+limits = "This is a review of code and configuration across the six areas on page {p_areas}. It is not a penetration test and does not replace a SOC 2 or PCI assessment. Tests show the problems they look for; they cannot show that no other problem exists."
+scoring = "Scores are CVSS 3.1 base scores, computed from the vector printed with each finding. An account that anyone can create through the public sign-up form counts as low privileges (PR:L), by the usual convention. Weaknesses are named with their CWE number. Effort is an estimate, in engineering hours, of writing and retesting the fix. It is not time logged on this sample, and it does not include finding and proving the problem."
+history = "The commits were cut after the work was done, one per fix, so their timestamps are close together. They show what each fix changes; they are not a log of hours."

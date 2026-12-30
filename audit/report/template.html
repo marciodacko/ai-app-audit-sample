@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ report.title }}: {{ report.subject }} ({{ report.kind | lower }})</title>
+<meta name="author" content="{{ report.author }}">
+<meta name="description" content="{{ report.kind }}. {{ report.subject_line }}.">
+<style>
+{{ font_faces }}
+{{ css }}
+</style>
+</head>
+<body>
+
+{# ------------------------------------------------------------------ macros #}
+{% macro side(cell) %}
+  {% if cell.missing %}
+    <p class="missing">{{ cell.head }}</p>
+  {% else %}
+    <p class="answer">{% if cell.status %}<b class="status">{{ cell.status }}</b> {% endif %}{{ cell.head }}</p>
+    {% for line in cell.detail %}<p class="answer detail">{{ line }}</p>{% endfor %}
+  {% endif %}
+{% endmacro %}
+
+{% macro listing(block) %}
+  <figure class="listing">
+    <figcaption><span class="file">{{ block.file }}</span><span class="lines">lines {{ block.first }} to {{ block.last }}</span></figcaption>
+    <div class="code">
+      {% for row in block.rows %}<div class="ln"><span class="no">{{ row.number }}</span><span class="tx">{{ row.code }}</span></div>{% endfor %}
+    </div>
+    {% if block.more %}<p class="more">{{ block.more }}</p>{% endif %}
+  </figure>
+{% endmacro %}
+
+{% macro ids(runs) %}{% for first, last in runs %}<a href="#{{ first | lower }}">{{ first }}</a>{% if last != first %} to <a href="#{{ last | lower }}">{{ last }}</a>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+
+{# ------------------------------------------------------------------- cover #}
+<section class="cover">
+  <p class="topline"><span class="kind">{{ report.kind }}</span><span>{{ report.date }}</span></p>
+  <h1>{{ report.title }}</h1>
+  <p class="subject"><strong>{{ report.subject }}.</strong> {{ report.subject_line }}.</p>
+  <p class="sample-note">{{ summary.sample_note }}</p>
+
+  <div class="row first">
+    <div class="m"><h3>Verdict</h3></div>
+    <div class="c lead">
+      {% for paragraph in summary.verdict %}<p>{{ paragraph }}</p>{% endfor %}
+    </div>
+  </div>
+
+  <div class="wide plot">
+    <h3>{{ counts.findings }} findings on the CVSS severity scale</h3>
+    <p class="plot-note">{{ summary.plot_note }}</p>
+    {{ strip_plot }}
+  </div>
+
+  <div class="row">
+    <div class="m"><h3>Where they come from</h3><p class="m-note">{{ summary.causes | length }} causes explain all {{ counts.findings }} findings.</p></div>
+    <div class="c">
+      <table class="plain causes">
+        <tbody>
+        {% for row in summary.causes %}
+          <tr><td>{{ row.cause }}</td><td class="num">{{ row.findings | length }}</td><td class="idlist">{{ ids(row.ranges) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="row author">
+    <div class="m"><h3>Prepared by</h3></div>
+    <div class="c byline">
+      <p><strong>{{ report.author }}</strong>, {{ report.author_role | lower }}</p>
+      <p class="links named">{% for link in report.links %}<a href="{{ link.url }}">{{ link.label }}</a>{% endfor %}</p>
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------- fix list #}
+<section class="page">
+  <h2>The audit at a glance</h2>
+  <div class="wide first">
+    <h3>Fix list by priority</h3>
+    <table class="plain fixlist">
+      <thead><tr><th>ID</th><th>Finding</th><th class="num">CVSS</th><th>Severity</th><th>Status</th><th class="num">Effort</th><th class="num">Page</th></tr></thead>
+      <tbody>
+      {% for f in by_priority %}
+        <tr>
+          <td class="id"><a href="#{{ f.anchor }}">{{ f.id }}</a></td>
+          <td>{{ f.short }}</td>
+          <td class="num">{{ "%.1f" | format(f.score) }}</td>
+          <td>{{ f.severity }}</td>
+          <td>{% if f.status == "fixed" %}Fixed{% else %}<b class="open">Open</b>{% endif %}</td>
+          <td class="num">{{ f.effort_label }}</td>
+          <td class="num"><a href="#{{ f.anchor }}">{{ pages[f.page_key] }}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td></td><td colspan="4">{{ counts.fixed }} findings fixed and retested</td><td class="num">{{ counts.effort_fixed }}</td><td></td></tr>
+      </tfoot>
+    </table>
+    <p class="small under">Fixed means that the finding’s tests, which broke the rule before, are now refused. Effort is an estimate, in engineering hours, of writing and retesting the fix; for the open finding it is the estimate for the recommended option.</p>
+  </div>
+
+  <div class="wide">
+    <h3>Left for the app’s owner before launch</h3>
+    <table class="plain owner">
+      <thead><tr><th>What</th><th>From</th><th class="num">Page</th></tr></thead>
+      <tbody>
+      {% for item in summary.owner_actions %}
+        <tr><td>{{ item.action }}</td><td>{{ item.source }}</td><td class="num">{{ item.page }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+{# ------------------------------------------------------------ what was audited #}
+<section class="page">
+  <h2>What was audited, and how</h2>
+
+  <div class="row first">
+    <div class="m"><h3>The app</h3></div>
+    <div class="c">
+      <p>{{ summary.app }}</p>
+    </div>
+  </div>
+
+  <div class="wide">
+    <h3>The six areas of the audit</h3>
+    <table class="plain areas">
+      <thead><tr><th>Area</th><th>What was checked</th><th>As received</th><th>After the fixes</th></tr></thead>
+      <tbody>
+      {% for area in areas %}
+        <tr><th scope="row">{{ area.name }}</th><td>{{ area.checked }}</td><td>{{ area.received }}</td><td>{{ area.now }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="wide">
+    <h3>The two test runs</h3>
+    <table class="plain runs">
+      <thead><tr><th></th><th class="num">As received</th><th class="num">After the fixes</th></tr></thead>
+      <tbody>
+        <tr><td>{{ counts.finding_tests }} tests that try to break a rule</td>
+            <td class="num">{{ counts.broke_before }} broke it</td>
+            <td class="num">{{ counts.held_after }} refused, {{ counts.open_after }} still broke it ({{ counts.open_ids | join(", ") }})</td></tr>
+        <tr><td>{{ counts.controls }} checks on rules that were already right</td>
+            <td class="num">{{ counts.baseline.control.passed }} held</td><td class="num">{{ counts.fixed_run.control.passed }} held</td></tr>
+        <tr><td>{{ counts.flows }} flows a real user needs</td>
+            <td class="num">{{ counts.baseline.functional.passed }} worked</td><td class="num">{{ counts.fixed_run.functional.passed }} worked</td></tr>
+      </tbody>
+    </table>
+    <p class="small under">The same {{ counts.tests }} tests ran both times, each time against a database rebuilt from its migrations. The method is on page {{ pages["p_scope"] }}, and every test is listed on page {{ pages["p_appendix"] }}.</p>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------- findings #}
+<section class="page findings-start">
+  <h2>Findings in detail</h2>
+  <div class="row first">
+    <div class="m"><h3>How to read them</h3></div>
+    <div class="c">
+      <p>Findings appear in ID order. Each one shows what is wrong, the proof and the fix. The proof is the same set of requests sent twice, to the app as received and to the app after all the fixes, with the server’s response each time. Where a step exists in only one run, the other column says why. The code under each fix is copied from the files in the repository, with their line numbers.</p>
+      <p>Row counts grow from finding to finding because earlier tests leave rows behind, and the same record has a different ID in each column because each run starts from a rebuilt database. In the proofs, Salon A is Alder Street Grooming and Salon B is Birch Lane Grooming.</p>
+      <p>{{ method.scoring }}</p>
+    </div>
+  </div>
+
+</section>
+
+{% for f in findings %}
+<section class="finding" id="{{ f.anchor }}">
+  <div class="row head">
+    <div class="m">
+      <p class="fid">{{ f.id }}</p>
+      <p class="sev"><span class="word">{{ f.severity }}</span> <span class="score">{{ "%.1f" | format(f.score) }}</span></p>
+      {{ f.scale }}
+      <p class="state">{% if f.status == "fixed" %}Fixed and retested{% else %}<b class="open">Open</b>{% endif %}</p>
+    </div>
+    <div class="c"><h2>{{ f.title }}</h2></div>
+  </div>
+
+  <div class="row">
+    <div class="m meta">
+      <dl>
+        <div><dt>Area</dt><dd>{{ f.area }}</dd></div>
+        <div><dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/{{ f.cwe[0] }}.html">CWE-{{ f.cwe[0] }}</a> {{ f.cwe[1] }}</dd></div>
+        <div><dt>CVSS 3.1</dt><dd class="mono">{{ f.vector_short | breakable }}</dd></div>
+      </dl>
+    </div>
+    <div class="c">
+      <h3>What is wrong</h3>
+      <p>{{ f.summary | inline }}</p>
+      <h3>Impact</h3>
+      <p>{{ f.impact | inline }}</p>
+      {% if f.score_note is defined %}<p class="small score-note">{{ f.score_note | inline }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="wide">
+    <h3>Proof</h3>
+    <table class="proof">
+      <thead><tr><th>Attempt</th><th>As received</th><th>After the fixes</th></tr></thead>
+      {% for proof in f.proofs %}
+      <tbody>
+        <tr class="rule"><th colspan="3" scope="rowgroup">{{ proof.rule }}</th></tr>
+        {% for row in proof.rows %}
+        <tr class="step">
+          <td>
+            <p class="note">{{ row.note }}</p>
+            {% if row.actor %}<p class="actor">as {{ row.actor }}</p>{% endif %}
+            {% for line in row.request %}<p class="request">{{ line }}</p>{% endfor %}
+          </td>
+          <td>{{ side(row.before) }}</td>
+          <td>{{ side(row.after) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="verdict">
+          <td></td>
+          <td><b class="{{ proof.before.outcome }}">{{ proof.before.word }}.</b> {{ proof.before.message }}</td>
+          <td><b class="{{ proof.after.outcome }}">{{ proof.after.word }}.</b> {{ proof.after.message }}</td>
+        </tr>
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="row fix">
+    <div class="m meta">
+      <dl>
+        <div><dt>Where</dt><dd class="mono">{% for place in f.where %}<span>{{ place | breakable }}</span>{% endfor %}</dd></div>
+        {% if f.refs is defined %}
+        <div><dt>{{ "Reference" if f.refs | length == 1 else "References" }}</dt>
+        <dd class="refs">{% for ref in f.refs %}<a href="{{ ref[1] }}">{{ ref[0] }}</a>{% endfor %}</dd></div>
+        {% endif %}
+        <div><dt>Effort (estimate)</dt><dd>{{ f.effort_label }}</dd></div>
+      </dl>
+    </div>
+    <div class="c">
+      {% if f.status == "fixed" %}
+        <h3>Fix</h3>
+        <p>{{ f.fix | inline }}</p>
+        {% if f.owner_action is defined %}<div class="callout"><h4>Owner action required</h4><p>{{ f.owner_action | inline }}</p></div>{% endif %}
+        {% if f.note is defined %}<div class="callout"><p><b>Note.</b> {{ f.note | inline }}</p></div>{% endif %}
+      {% else %}
+        <h3>Why it is open</h3>
+        <p>{{ f.open_reason | inline }}</p>
+        <h3>Options</h3>
+        <ol class="options">{% for option in f.options %}<li>{{ option | inline }}</li>{% endfor %}</ol>
+        <h3>Recommendation</h3>
+        <p>{{ f.recommendation | inline }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if f.excerpts %}
+  <div class="wide listings">
+    {% for block in f.excerpts %}{{ listing(block) }}{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+
+{# -------------------------------------------------------------- already right #}
+<section class="page">
+  <h2>What was already right</h2>
+  <div class="row first">
+    <div class="m"><h3>Why it is here</h3></div>
+    <div class="c"><p>An audit that lists only problems says nothing about the rest. These {{ counts.controls }} rules were tested the same way as the findings, and they held in both runs. They also guard the fixes: a change that loosens one of them now fails a test.</p></div>
+  </div>
+  <div class="wide">
+    <table class="proof controls">
+      <thead><tr><th>Rule and attempt</th><th>As received</th><th>After the fixes</th></tr></thead>
+      {% for control in controls %}
+      <tbody>
+        <tr class="rule"><th colspan="3" scope="rowgroup">{{ control.rule }}</th></tr>
+        {% for step in control.steps %}
+        <tr class="step">
+          <td><p class="note">{{ step.note }}</p></td>
+          <td><p class="answer">{% if step.before.status %}<b class="status">{{ step.before.status }}</b> {% endif %}{{ step.before.head }}</p></td>
+          <td><p class="answer">{% if step.after.status %}<b class="status">{{ step.after.status }}</b> {% endif %}{{ step.after.head }}</p></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+    <p class="small under">The table holds more bookings in the first run because more of the attacks that ran before these checks went through and left rows behind.</p>
+  </div>
+</section>
+
+<section class="page">
+  <h2>The app still works</h2>
+  <div class="row first">
+    <div class="m"><h3>Why it is here</h3></div>
+    <div class="c">
+      <p>Closing access is easy if nothing has to keep working. These {{ counts.flows }} flows are the requests behind what real users do in the app. Each one ran against the app as received and again after the fixes, and passed both times.</p>
+      <ol class="flows">
+        {% for flow in flows %}<li>{{ flow.rule }}</li>{% endfor %}
+      </ol>
+    </div>
+  </div>
+
+  <h2 class="second">Observations</h2>
+  <div class="row first">
+    <div class="m"><h3>Not scored</h3><p class="m-note">Worth knowing before launch, but not vulnerabilities proven by a test.</p></div>
+    <div class="c">
+      <table class="plain observations">
+        <tbody>
+        {% for item in observations %}
+          <tr>
+            <td><h4 class="obs-title">{{ item.title }}</h4><p>{{ item.text | inline }}{% if item.ref is defined %} <a class="ref" href="{{ item.ref[1] }}">{{ item.ref[0] }}</a>{% endif %}</p></td>
+            <td class="obs-status">{{ item.status }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ scope and method #}
+<section class="flow">
+  <h2 class="second">Scope, method and limits</h2>
+  <div class="row first">
+    <div class="m"><h3>Scope</h3></div>
+    <div class="c"><p>{{ method.scope | inline }}</p></div>
+  </div>
+  <div class="row">
+    <div class="m"><h3>Test environment</h3></div>
+    <div class="c"><p>{{ method.environment }} Nothing was sent to a hosted project or to any third party.</p></div>
+  </div>
+  <div class="row">
+    <div class="m"><h3>Method</h3></div>
+    <div class="c">
+      <ol class="steps">{% for step in method.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+      <p>{{ method.each_commit }}</p>
+      <p>{{ method.read_only }}</p>
+    </div>
+  </div>
+  <div class="row">
+    <div class="m"><h3>Not tested</h3></div>
+    <div class="c"><ul class="tight">{% for item in method.not_tested %}<li>{{ item }}</li>{% endfor %}</ul></div>
+  </div>
+  <div class="row">
+    <div class="m"><h3>Limits</h3></div>
+    <div class="c"><p>{{ method.limits }}</p></div>
+  </div>
+  <div class="row keep">
+    <div class="m"><h3>Reproduce it</h3></div>
+    <div class="c">
+      <p>{% if report.repo_url %}Clone <a href="{{ report.repo_url }}">{{ report.repo_url | replace("https://", "") }}</a>. {% endif %}With Docker, Node and uv installed, the first two commands rebuild both test runs from a clean database and check them against the status this report gives each finding. The third replays the fixes one commit at a time.</p>
+      <figure class="listing shell"><div class="code">
+        <div class="ln"><span class="tx">npm ci</span></div>
+        <div class="ln"><span class="tx">./scripts/reproduce.sh</span></div>
+        <div class="ln"><span class="tx">./scripts/check_each_commit.sh</span></div>
+      </div></figure>
+      <p class="small">App as received: tag <code>audit-baseline</code> (commit <code>{{ commits.baseline }}</code>). Fixed app: tag <code>audit-fixed</code> (commit <code>{{ commits.fixed }}</code>); the commit after it adds only generated files: the recorded evidence, this PDF and its preview image. {{ method.history }} Report version {{ report.version }}, {{ report.date }}.</p>
+    </div>
+  </div>
+
+  <h2 class="second">About this sample</h2>
+  {% if screenshot %}
+  <figure class="shot wide">
+    <img src="{{ screenshot }}" alt="Salon dashboard of the demo app: bookings with customer names, phone numbers and notes">
+    <figcaption>The demo app: the salon dashboard, signed in as an owner. Names, phone numbers and notes like these are what the findings exposed.</figcaption>
+  </figure>
+  {% endif %}
+  <div class="row first">
+    <div class="m"><h3>What is staged, and what is not</h3></div>
+    <div class="c">
+      {% for paragraph in summary.about %}<p>{{ paragraph | inline }}</p>{% endfor %}
+    </div>
+  </div>
+  <div class="row keep">
+    <div class="m"><h3>The audit as a service</h3></div>
+    <div class="c">
+      <p>{{ summary.packages }}</p>
+    </div>
+  </div>
+  <div class="row author-end keep">
+    <div class="m"><h3>About the author</h3></div>
+    <div class="c">
+      <p><strong>{{ report.author }}</strong>, {{ report.author_role | lower }}. {{ summary.author_note }}</p>
+      <p class="links">{% for link in report.links %}<a href="{{ link.url }}">{{ link.text }}</a>{% endfor %}</p>
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ inventory #}
+<section class="page">
+  <h2>Appendix: every test and its result</h2>
+  <div class="wide">
+    <table class="plain inventory">
+      <thead><tr><th>Test</th><th>Checks</th><th>As received</th><th>After the fixes</th></tr></thead>
+      <tbody>
+      {% for test in inventory %}
+        <tr>
+          <td class="mono">{{ test.name }}</td>
+          <td>{% if test.tag.startswith("F-") %}<a href="#{{ test.tag | lower }}">{{ test.tag }}</a>{% else %}{{ test.tag }}{% endif %}</td>
+          <td>{{ test.before }}</td>
+          <td>{{ test.after }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</body>
+</html>
