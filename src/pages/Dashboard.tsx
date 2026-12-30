@@ -114,7 +114,7 @@ export default function Dashboard() {
     event.preventDefault();
     const { error } = await supabase.from("salon_staff").insert({ salon_id: salonId, email: inviteEmail.trim(), title: inviteTitle });
     if (error) return toast(error.message, "error");
-    toast("Invitation saved. The account is linked when they sign up with this e-mail.");
+    toast("Invitation saved. They join the team when they sign up with this e-mail and confirm it.");
     setInviteEmail("");
     load();
   }

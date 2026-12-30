@@ -22,13 +22,18 @@ export default function Login() {
       setBusy(false);
       if (error) return toast(error.message, "error");
     } else {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { full_name: fullName, phone } },
       });
       setBusy(false);
       if (error) return toast(error.message, "error");
+      if (!data.session) {
+        // The account exists but cannot be used until the address is confirmed.
+        setMode("signin");
+        return toast("Check your e-mail and open the link we sent to confirm your address. Then sign in.");
+      }
       toast("Welcome! Your account is ready.");
     }
     navigate("/");
