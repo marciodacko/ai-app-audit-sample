@@ -6,6 +6,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .audit-baseline/
+.audit-step/
+.audit-steps/
 audit/report/out/
 supabase/functions/.env
 audit/evidence/last-run.json
