@@ -73,8 +73,14 @@ export default function Salon() {
 
     let photoPath: string | null = null;
     if (file) {
-      photoPath = `${Date.now()}-${file.name}`;
-      await supabase.storage.from("pet-photos").upload(photoPath, file);
+      // A customer can write only inside the folder named after their own user id.
+      const extension = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      photoPath = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("pet-photos").upload(photoPath, file);
+      if (uploadError) {
+        setSubmitting(false);
+        return toast("The photo was not accepted. Use a JPEG, PNG or WebP image of up to 5 MB.", "error");
+      }
     }
 
     // The server decides the price and checks that the time is still free,
@@ -213,7 +219,7 @@ export default function Salon() {
                     <span className="truncate">{file ? file.name : "Choose a photo"}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="sr-only"
                       onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                     />
