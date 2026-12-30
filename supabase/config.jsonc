@@ -1,0 +1,77 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Local Supabase stack for the demo app. Ports are moved away from the defaults (543xx)
+  // so this project can run next to another local Supabase project.
+  "project_id": "grooming-bookings-demo",
+
+  "api": {
+    "enabled": true,
+    "port": 56321,
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+
+  "db": {
+    "port": 56322,
+    "shadow_port": 56320,
+    "major_version": 17,
+    // Demo data is loaded by scripts/seed.py through the Auth admin API, not by a SQL seed file.
+    "seed": { "enabled": false }
+  },
+
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "analytics": { "enabled": false },
+
+  // Local mail catcher: confirmation e-mails land here instead of being sent.
+  "local_smtp": { "enabled": true, "port": 56324 },
+
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "50MiB",
+    "s3_protocol": { "enabled": false },
+    "vector": { "enabled": false }
+  },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:5273",
+    "additional_redirect_urls": ["http://127.0.0.1:5273"],
+    "jwt_expiry": 3600,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 6,
+    "password_requirements": "",
+    "rate_limit": {
+      // Raised for local runs only: the test suite signs in many times from one IP address.
+      "sign_in_sign_ups": 1000,
+      "token_refresh": 1000,
+      "token_verifications": 1000
+    },
+    "email": {
+      "enabled": true,
+      "double_confirm_changes": true,
+      "enable_confirmations": false,
+      "secure_password_change": false,
+      "max_frequency": "1s",
+      "otp_length": 6,
+      "otp_expiry": 3600
+    }
+  },
+
+  "edge_runtime": {
+    "enabled": true,
+    "policy": "per_worker",
+    "inspector_port": 56383,
+    "deno_version": 2
+  },
+  "functions": {
+    "payment-webhook": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/payment-webhook/deno.json",
+      "entrypoint": "./functions/payment-webhook/index.ts"
+    }
+  }
+}

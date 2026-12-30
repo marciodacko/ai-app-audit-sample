@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+  The look comes from a paper appointment book: ruled lines, times in a column,
+  ballpoint blue for actions, a yellow highlighter for "this one", a red pen for problems.
+  One typeface; weight and size carry the hierarchy.
+*/
+@theme {
+  --font-sans: "Libre Franklin Variable", "Libre Franklin", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
+
+  --color-paper: #ffffff;
+  --color-ink: #1c2a4a;
+  --color-ink-soft: #55617d;
+  --color-rule: #d9dfea;
+  --color-rule-strong: #a9b4c9;
+  --color-pen: #2345c7;
+  --color-pen-dark: #1a359c;
+  --color-marker: #ffe45c;
+  --color-marker-soft: #fff6c7;
+  --color-redpen: #b92c2c;
+  --color-redpen-soft: #fbecec;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  @apply bg-paper text-ink antialiased;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+::selection {
+  background: var(--color-marker);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pen);
+  outline-offset: 2px;
+}
+
+/* Dotted leader between a service and its price, as on a salon price list. */
+.leader {
+  flex: 1;
+  min-width: 1.5rem;
+  border-bottom: 2px dotted var(--color-rule-strong);
+  transform: translateY(-0.3em);
+}
