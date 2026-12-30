@@ -1,0 +1,18 @@
+e0baba0 Demo app as received for the audit                                     closes no finding
+c08cb34 fix(F-01): take the service-role key out of the browser                closes F-01
+ea99311 db: private schema with helper functions for the access rules          closes no finding
+db7c69a fix(F-02): users can no longer change their own role                   closes F-02
+79ec02b fix(F-03): turn on row-level security for the waitlist                 closes F-03
+12c0877 fix(F-04): staff see and change only their own salon's bookings        closes F-04
+126c729 fix(F-05): views run with the caller's rights                          closes F-05
+6cc7ae5 fix(F-06): customer export checks who is calling                       closes F-06
+0b4bd10 fix(F-07): profiles and the staff list are no longer public            closes F-07
+872683f fix(F-08): payment webhook verifies the signature and the amount       closes F-08
+2e9afc7 fix(F-09): staff invitations need a confirmed e-mail address           closes F-09
+9703db3 fix(F-10, F-12): price, payment and capacity decided on the server     closes F-10, F-12
+d5c30e7 fix(F-11): customers can touch only their own photos                   closes F-11
+56b2ebc hardening: visitors read only the public catalogue                     closes no finding
+fd44a38 hardening: minimum password length of 10                               closes no finding
+4f96211 fix(F-14): bookings are created by their customer, salons by an admin  closes F-14
+
+Every commit keeps what was closed before it and breaks nothing.

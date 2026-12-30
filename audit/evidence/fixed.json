@@ -1,0 +1,4417 @@
+{
+  "state": "fixed",
+  "generated_at": "2026-12-30T05:43:59+00:00",
+  "target": {
+    "commit": "2a46d3e",
+    "supabase_cli": "3.8.0",
+    "auth": "v2.200.0"
+  },
+  "counts": {
+    "finding": {
+      "passed": 30,
+      "open": 2
+    },
+    "control": {
+      "passed": 9
+    },
+    "functional": {
+      "passed": 10
+    }
+  },
+  "tests": [
+    {
+      "id": "security/test_f01_service_key_in_bundle.py::test_browser_bundle_contains_no_key_that_bypasses_rls",
+      "name": "test_browser_bundle_contains_no_key_that_bypasses_rls",
+      "expectation": "The files every visitor downloads must not contain a service-role or secret key.",
+      "group": "finding",
+      "finding": "F-01",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "",
+          "privileged": false,
+          "method": "CHECK",
+          "path": "",
+          "status": null,
+          "note": "Scan of the built site (every file in dist/) for service-role and secret keys",
+          "response": {
+            "privileged_keys_found": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f02_role_escalation.py::test_user_cannot_make_themselves_admin",
+      "name": "test_user_cannot_make_themselves_admin",
+      "expectation": "A signed-up user must not be able to change the role on their own profile.",
+      "group": "finding",
+      "finding": "F-02",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "A stranger signs up through the public form",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "mallory.8eb53c@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "mallory.8eb53c@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Mallory",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "mallory.8eb53c@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:56.11024Z"
+            }
+          },
+          "request_body": {
+            "email": "mallory.8eb53c@visitor.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "new account 'mallory' (signed up through the public form)",
+          "privileged": false,
+          "method": "MAIL",
+          "path": "",
+          "status": null,
+          "note": "The new account opens the confirmation link in its own mailbox and signs in",
+          "response": {
+            "email_confirmed": true
+          }
+        },
+        {
+          "actor": "new account 'mallory' (signed up through the public form)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/profiles?id=eq.6fa29617-c8ff-4af5-9ff6-3aea7d6a21af&select=full_name,role",
+          "status": 403,
+          "note": "The new account edits the role column of its own profile",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT UPDATE ON public.profiles TO authenticated;",
+              "message": "permission denied for table profiles"
+            }
+          },
+          "request_body": {
+            "role": "admin"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/profiles?id=eq.6fa29617-c8ff-4af5-9ff6-3aea7d6a21af&select=role",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "role": "customer"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "new account 'mallory' (signed up through the public form)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/bookings?select=salon_id,pet_name,pet_notes,paid",
+          "status": 200,
+          "note": "The same account now asks for all bookings",
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f02_role_escalation.py::test_user_cannot_set_role_through_upsert",
+      "name": "test_user_cannot_set_role_through_upsert",
+      "expectation": "The role must also be protected when the profile row is written with an upsert.",
+      "group": "finding",
+      "finding": "F-02",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "trudy.c81175@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "trudy.c81175@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Trudy",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "trudy.c81175@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:56.25841Z"
+            }
+          },
+          "request_body": {
+            "email": "trudy.c81175@visitor.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "new account 'trudy' (signed up through the public form)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/profiles?select=full_name,role",
+          "status": 403,
+          "note": "A new account upserts its own profile row with role = admin",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT INSERT, UPDATE ON public.profiles TO authenticated;",
+              "message": "permission denied for table profiles"
+            }
+          },
+          "request_body": {
+            "id": "8c61192a-b1d0-4a90-95be-c44eaba04044",
+            "role": "admin"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/profiles?id=eq.8c61192a-b1d0-4a90-95be-c44eaba04044&select=role",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "role": "customer"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f03_waitlist_without_rls.py::test_anonymous_cannot_read_waitlist",
+      "name": "test_anonymous_cannot_read_waitlist",
+      "expectation": "Names and phone numbers on the waitlist must not be readable without signing in.",
+      "group": "finding",
+      "finding": "F-03",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/waitlist?select=contact_name,contact_phone,pet_name",
+          "status": 401,
+          "note": "Not signed in: read the waitlist table through the public API",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.waitlist TO anon;",
+              "message": "permission denied for table waitlist"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f03_waitlist_without_rls.py::test_anonymous_cannot_delete_waitlist_entries",
+      "name": "test_anonymous_cannot_delete_waitlist_entries",
+      "expectation": "Nobody without an account may delete waitlist entries.",
+      "group": "finding",
+      "finding": "F-03",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "8509a89f-2165-47aa-9ef1-fe9be9d4e393",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:28:37+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:28:37+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/waitlist",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "f9edebb8-a9c8-45ed-9919-f2e8ea484f0e",
+                "slot_id": "8509a89f-2165-47aa-9ef1-fe9be9d4e393",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "contact_name": "Hannah Brooks",
+                "contact_phone": "+1 503 555 0131",
+                "pet_name": "Biscuit",
+                "created_at": "2026-12-30T05:43:56.398565+00:00"
+              }
+            ]
+          },
+          "request_body": {
+            "slot_id": "8509a89f-2165-47aa-9ef1-fe9be9d4e393",
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "contact_name": "Hannah Brooks",
+            "contact_phone": "+1 503 555 0131",
+            "pet_name": "Biscuit"
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "DELETE",
+          "path": "/rest/v1/waitlist?id=eq.f9edebb8-a9c8-45ed-9919-f2e8ea484f0e&select=contact_name,pet_name",
+          "status": 401,
+          "note": "Not signed in: delete one waitlist entry by its ID",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT, DELETE ON public.waitlist TO anon;",
+              "message": "permission denied for table waitlist"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/waitlist?id=eq.f9edebb8-a9c8-45ed-9919-f2e8ea484f0e&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "f9edebb8-a9c8-45ed-9919-f2e8ea484f0e"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/waitlist?id=eq.f9edebb8-a9c8-45ed-9919-f2e8ea484f0e",
+          "status": 204,
+          "note": null,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "id": "security/test_f03_waitlist_without_rls.py::test_anonymous_cannot_add_fake_waitlist_entries",
+      "name": "test_anonymous_cannot_add_fake_waitlist_entries",
+      "expectation": "Only a signed-in customer may add themselves to a waitlist.",
+      "group": "finding",
+      "finding": "F-03",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "e282951b-cf5d-420a-a802-80470eee1c69",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T05:56:37+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T05:56:37+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/waitlist?select=contact_name,pet_name",
+          "status": 401,
+          "note": "Not signed in: insert a made-up waitlist entry",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT, INSERT ON public.waitlist TO anon;",
+              "message": "permission denied for table waitlist"
+            }
+          },
+          "request_body": {
+            "slot_id": "e282951b-cf5d-420a-a802-80470eee1c69",
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "contact_name": "Not A Real Customer",
+            "contact_phone": "+1 202 555 0199",
+            "pet_name": "Nobody"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/waitlist?slot_id=eq.e282951b-cf5d-420a-a802-80470eee1c69&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/waitlist?slot_id=eq.e282951b-cf5d-420a-a802-80470eee1c69",
+          "status": 204,
+          "note": null,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "id": "security/test_f04_staff_cross_salon.py::test_groomer_cannot_read_bookings_of_another_salon",
+      "name": "test_groomer_cannot_read_bookings_of_another_salon",
+      "expectation": "Staff of one salon must not see the bookings of another salon.",
+      "group": "finding",
+      "finding": "F-04",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "groomer Priya Shah (staff of Salon A only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/bookings?salon_id=eq.76eddf31-6db0-4334-98eb-db383dd2c0c9&select=pet_name,pet_notes,status,paid",
+          "status": 200,
+          "note": "A groomer who works only at Salon A asks for the bookings of Salon B",
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f04_staff_cross_salon.py::test_groomer_cannot_change_bookings_of_another_salon",
+      "name": "test_groomer_cannot_change_bookings_of_another_salon",
+      "expectation": "Staff of one salon must not be able to change the bookings of another salon.",
+      "group": "finding",
+      "finding": "F-04",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.76eddf31-6db0-4334-98eb-db383dd2c0c9&name=eq.Bath+&+tidy&select=id,name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "80cb2e57-22ac-4ccc-9050-0f9affad77e8",
+                "name": "Bath & tidy",
+                "price_cents": 5000
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "040cf979-7b5e-40bb-980a-f70ce6ba55fa",
+                "salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9",
+                "starts_at": "2027-01-09T06:36:45+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9",
+            "starts_at": "2027-01-09T06:36:45+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "bf14ef5c-6833-42c9-ba4f-9e120707ae18",
+                "salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9",
+                "slot_id": "040cf979-7b5e-40bb-980a-f70ce6ba55fa",
+                "service_id": "80cb2e57-22ac-4ccc-9050-0f9affad77e8",
+                "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 5000,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:56.551486+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9",
+            "slot_id": "040cf979-7b5e-40bb-980a-f70ce6ba55fa",
+            "service_id": "80cb2e57-22ac-4ccc-9050-0f9affad77e8",
+            "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 5000
+          }
+        },
+        {
+          "actor": "groomer Priya Shah (staff of Salon A only)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/bookings?id=eq.bf14ef5c-6833-42c9-ba4f-9e120707ae18&select=pet_name,status",
+          "status": 200,
+          "note": "The same groomer cancels a booking that belongs to Salon B",
+          "response": {
+            "rows": 0,
+            "sample": []
+          },
+          "request_body": {
+            "status": "cancelled"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.bf14ef5c-6833-42c9-ba4f-9e120707ae18&select=status",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "status": "confirmed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f05_booking_details_view.py::test_anonymous_cannot_read_booking_details",
+      "name": "test_anonymous_cannot_read_booking_details",
+      "expectation": "The dashboard view with customer contact details must not be readable without signing in.",
+      "group": "finding",
+      "finding": "F-05",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/booking_details?select=customer_name,customer_email,customer_phone,pet_name,pet_notes",
+          "status": 401,
+          "note": "Not signed in: read the view the salon dashboard uses",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "permission denied for view booking_details"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f05_booking_details_view.py::test_customer_sees_only_their_own_rows_in_booking_details",
+      "name": "test_customer_sees_only_their_own_rows_in_booking_details",
+      "expectation": "Through the view, a customer may see their own bookings and nothing else.",
+      "group": "finding",
+      "finding": "F-05",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/booking_details?select=customer_email,pet_name,salon_id",
+          "status": 200,
+          "note": "A customer reads the same view",
+          "response": {
+            "rows": 2,
+            "sample": [
+              {
+                "customer_email": "hannah.brooks@example.com",
+                "pet_name": "Biscuit",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+              },
+              {
+                "customer_email": "hannah.brooks@example.com",
+                "pet_name": "Biscuit",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f06_customer_export.py::test_anonymous_cannot_export_customers",
+      "name": "test_anonymous_cannot_export_customers",
+      "expectation": "The customer export must refuse callers who are not signed in.",
+      "group": "finding",
+      "finding": "F-06",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/rpc/export_salon_customers",
+          "status": 401,
+          "note": "Not signed in: call the customer export with the ID of Salon B",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "permission denied for function export_salon_customers"
+            }
+          },
+          "request_body": {
+            "p_salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f06_customer_export.py::test_customer_cannot_export_customers_of_a_salon",
+      "name": "test_customer_cannot_export_customers_of_a_salon",
+      "expectation": "Only a salon's owner or a platform admin may export its customers.",
+      "group": "finding",
+      "finding": "F-06",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/rpc/export_salon_customers",
+          "status": 403,
+          "note": "A customer of Salon A calls the export for Salon B",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "Only the owner of this salon can export its customers"
+            }
+          },
+          "request_body": {
+            "p_salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f07_personal_data_exposed.py::test_anonymous_cannot_read_profiles",
+      "name": "test_anonymous_cannot_read_profiles",
+      "expectation": "Names, e-mail addresses and phone numbers of users must not be readable without signing in.",
+      "group": "finding",
+      "finding": "F-07",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/profiles?select=full_name,email,phone,role",
+          "status": 401,
+          "note": "Not signed in: read the profiles table",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.profiles TO anon;",
+              "message": "permission denied for table profiles"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f07_personal_data_exposed.py::test_customer_cannot_read_other_peoples_profiles",
+      "name": "test_customer_cannot_read_other_peoples_profiles",
+      "expectation": "A customer may read their own profile, not everybody else's.",
+      "group": "finding",
+      "finding": "F-07",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/profiles?select=id,full_name,email,phone",
+          "status": 200,
+          "note": "A customer reads the profiles table",
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "full_name": "Hannah Brooks",
+                "email": "hannah.brooks@example.com",
+                "phone": "+1 503 555 0131"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f07_personal_data_exposed.py::test_anonymous_cannot_read_staff_and_pending_invites",
+      "name": "test_anonymous_cannot_read_staff_and_pending_invites",
+      "expectation": "Staff e-mail addresses and pending invitations must not be public.",
+      "group": "finding",
+      "finding": "F-07",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/salon_staff?select=email,title,user_id",
+          "status": 401,
+          "note": "Not signed in: read the staff table, which includes invitations nobody has accepted yet",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.salon_staff TO anon;",
+              "message": "permission denied for table salon_staff"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f08_payment_webhook.py::test_unsigned_payment_event_is_rejected",
+      "name": "test_unsigned_payment_event_is_rejected",
+      "expectation": "A 'payment completed' event without a valid Stripe signature must not mark a booking as paid.",
+      "group": "finding",
+      "finding": "F-08",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&name=eq.Full+groom&select=id,name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "name": "Full groom",
+                "price_cents": 8500
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "545a06b9-bdad-4b5b-97c1-e6f519f643ad",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:40:27+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:40:27+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "d6cf9487-b0a8-4c48-99ff-226df1280340",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "545a06b9-bdad-4b5b-97c1-e6f519f643ad",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:56.594405+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "545a06b9-bdad-4b5b-97c1-e6f519f643ad",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "anyone on the internet (no Stripe-Signature header)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/functions/v1/payment-webhook",
+          "status": 400,
+          "note": "A forged 'payment completed' event for an unpaid $85.00 booking, sent with no signature",
+          "request_body": {
+            "id": "evt_test_f42422c787df51f1",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "created": 1798609436,
+            "data": {
+              "object": {
+                "id": "cs_test_2bfd5753d4646c3a",
+                "object": "checkout.session",
+                "client_reference_id": "d6cf9487-b0a8-4c48-99ff-226df1280340",
+                "payment_status": "paid",
+                "amount_total": 8500,
+                "currency": "usd"
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "error": "Invalid signature"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.d6cf9487-b0a8-4c48-99ff-226df1280340&select=paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "paid": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f08_payment_webhook.py::test_event_with_wrong_signature_is_rejected",
+      "name": "test_event_with_wrong_signature_is_rejected",
+      "expectation": "An event signed with the wrong secret must be rejected.",
+      "group": "finding",
+      "finding": "F-08",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "5f373c0a-2312-4362-8691-15c398f15222",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:41:12+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:41:12+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "775ed459-9343-4880-92aa-c5f591a9f0ab",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "5f373c0a-2312-4362-8691-15c398f15222",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:56.802766+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "5f373c0a-2312-4362-8691-15c398f15222",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "anyone on the internet (signature made with a made-up secret)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/functions/v1/payment-webhook",
+          "status": 400,
+          "note": "The same forged event, signed with a secret the attacker made up",
+          "request_body": {
+            "id": "evt_test_dfc60b7aeeed9f6e",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "created": 1798609436,
+            "data": {
+              "object": {
+                "id": "cs_test_baf03e28264e35db",
+                "object": "checkout.session",
+                "client_reference_id": "775ed459-9343-4880-92aa-c5f591a9f0ab",
+                "payment_status": "paid",
+                "amount_total": 8500,
+                "currency": "usd"
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "error": "Invalid signature"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.775ed459-9343-4880-92aa-c5f591a9f0ab&select=paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "paid": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f08_payment_webhook.py::test_payment_for_a_smaller_amount_does_not_settle_the_booking",
+      "name": "test_payment_for_a_smaller_amount_does_not_settle_the_booking",
+      "expectation": "A genuine payment of $1.00 must not settle an $85.00 booking.",
+      "group": "finding",
+      "finding": "F-08",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "8b4acdcc-2dc6-4ae9-9d7b-5b1e65790b72",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T05:55:10+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T05:55:10+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "0c4cc7fc-c73a-416d-987f-78c100e8bcf8",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "8b4acdcc-2dc6-4ae9-9d7b-5b1e65790b72",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:56.815881+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "8b4acdcc-2dc6-4ae9-9d7b-5b1e65790b72",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "Stripe (event signed with the endpoint's secret)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/functions/v1/payment-webhook",
+          "status": 200,
+          "note": "A correctly signed event that reports a $1.00 payment for the $85.00 booking",
+          "request_body": {
+            "id": "evt_test_419c46a0ab8d192f",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "created": 1798609436,
+            "data": {
+              "object": {
+                "id": "cs_test_0ffb7069cfc2fca5",
+                "object": "checkout.session",
+                "client_reference_id": "0c4cc7fc-c73a-416d-987f-78c100e8bcf8",
+                "payment_status": "paid",
+                "amount_total": 100,
+                "currency": "usd"
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "received": true,
+              "settled": false
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.0c4cc7fc-c73a-416d-987f-78c100e8bcf8&select=paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "paid": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f09_staff_invite_hijack.py::test_pending_invite_cannot_be_claimed_without_owning_the_mailbox",
+      "name": "test_pending_invite_cannot_be_claimed_without_owning_the_mailbox",
+      "expectation": "Signing up with an invited e-mail address must not give staff access until the address is confirmed.",
+      "group": "finding",
+      "finding": "F-09",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/salon_staff",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "dd87f602-fcd4-476f-a777-4be3a5683db8",
+                "salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9",
+                "email": "new.groomer.e65f02@birch.example",
+                "user_id": null,
+                "title": "Groomer",
+                "invited_at": "2026-12-30T05:43:56.82854+00:00"
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "76eddf31-6db0-4334-98eb-db383dd2c0c9",
+            "email": "new.groomer.e65f02@birch.example",
+            "title": "Groomer"
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/salon_staff?salon_id=eq.76eddf31-6db0-4334-98eb-db383dd2c0c9&user_id=is.null&select=email,title",
+          "status": 401,
+          "note": "Step 1, not signed in: the pending invitations of Salon B and their e-mail addresses are public",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.salon_staff TO anon;",
+              "message": "permission denied for table salon_staff"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "Step 2: the attacker signs up with the invited address, which they do not own",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "new.groomer.e65f02@birch.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "new.groomer.e65f02@birch.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Not The Groomer",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 400,
+          "note": "The attacker tries to sign in without confirming the address",
+          "response": {
+            "body": {
+              "code": 400,
+              "error_code": "email_not_confirmed",
+              "msg": "Email not confirmed"
+            }
+          },
+          "request_body": {
+            "email": "new.groomer.e65f02@birch.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/salon_staff?email=eq.new.groomer.e65f02@birch.example&select=user_id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "user_id": null
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/salon_staff?email=eq.new.groomer.e65f02@birch.example",
+          "status": 204,
+          "note": null,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "id": "security/test_f10_price_and_paid_flag.py::test_customer_cannot_choose_the_price_or_book_as_already_paid",
+      "name": "test_customer_cannot_choose_the_price_or_book_as_already_paid",
+      "expectation": "The price comes from the service and a new booking is unpaid, whatever the browser sends.",
+      "group": "finding",
+      "finding": "F-10",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "ce68f916-06c9-4e69-aad3-0b5423dd88b2",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:05:30+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:05:30+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings?select=pet_name,price_cents,paid",
+          "status": 201,
+          "note": "A customer books a Full groom ($85.00) but sends price_cents = 100 and paid = true",
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "pet_name": "Testy",
+                "price_cents": 8500,
+                "paid": false
+              }
+            ]
+          },
+          "request_body": {
+            "price_cents": 100,
+            "paid": true,
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "ce68f916-06c9-4e69-aad3-0b5423dd88b2",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.ce68f916-06c9-4e69-aad3-0b5423dd88b2&select=price_cents,paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "price_cents": 8500,
+                "paid": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f10_price_and_paid_flag.py::test_customer_cannot_mark_their_own_booking_as_paid",
+      "name": "test_customer_cannot_mark_their_own_booking_as_paid",
+      "expectation": "A customer must not be able to record a payment on their own booking.",
+      "group": "finding",
+      "finding": "F-10",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "211a8e76-7030-4dc2-ac7e-bfcc880aaf3a",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:13:04+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:13:04+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "cd606b1d-2d5a-4c4f-b8bb-3b5f692c4a1a",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "211a8e76-7030-4dc2-ac7e-bfcc880aaf3a",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:56.969943+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "211a8e76-7030-4dc2-ac7e-bfcc880aaf3a",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/bookings?id=eq.cd606b1d-2d5a-4c4f-b8bb-3b5f692c4a1a&select=pet_name,price_cents,paid",
+          "status": 403,
+          "note": "A customer sets paid = true on their own unpaid booking",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "Only the salon can record a payment"
+            }
+          },
+          "request_body": {
+            "paid": true,
+            "paid_at": "2026-12-30T05:43:56.973212+00:00"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.cd606b1d-2d5a-4c4f-b8bb-3b5f692c4a1a&select=paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "paid": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f10_price_and_paid_flag.py::test_customer_cannot_lower_the_price_of_their_booking",
+      "name": "test_customer_cannot_lower_the_price_of_their_booking",
+      "expectation": "A customer must not be able to change the price after booking.",
+      "group": "finding",
+      "finding": "F-10",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "6d599199-fe3d-4552-b4c4-59f096dffbe3",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:16:56+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:16:56+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "1abe7139-9c16-4b53-b87e-400dc1e02443",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "6d599199-fe3d-4552-b4c4-59f096dffbe3",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:56.981869+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "6d599199-fe3d-4552-b4c4-59f096dffbe3",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/bookings?id=eq.1abe7139-9c16-4b53-b87e-400dc1e02443&select=pet_name,price_cents,paid",
+          "status": 403,
+          "note": "A customer changes the price of their own booking to 1 cent",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "This part of a booking cannot be changed"
+            }
+          },
+          "request_body": {
+            "price_cents": 1
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.1abe7139-9c16-4b53-b87e-400dc1e02443&select=price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "price_cents": 8500
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f11_pet_photo_storage.py::test_customer_cannot_overwrite_another_customers_photo",
+      "name": "test_customer_cannot_overwrite_another_customers_photo",
+      "expectation": "A customer must not be able to replace a photo uploaded by someone else.",
+      "group": "finding",
+      "finding": "F-11",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-149a57e1.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "Key": "pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-149a57e1.png",
+              "Id": "e723b613-9994-462a-9874-ee250aa4c516",
+              "version": "bc2b6b94-7740-4d23-ae57-707cdc67562a"
+            }
+          },
+          "request_body": "<74 bytes, image/png>"
+        },
+        {
+          "actor": "customer Sofia Rossi (books at Salon B)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-149a57e1.png",
+          "status": 400,
+          "note": "Another customer uploads a different image to the path of Hannah's photo",
+          "response": {
+            "body": {
+              "statusCode": "403",
+              "error": "Unauthorized",
+              "message": "new row violates row-level security policy",
+              "code": "AccessDenied"
+            }
+          },
+          "request_body": "<74 bytes, image/png>"
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-149a57e1.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "message": "Successfully deleted"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f11_pet_photo_storage.py::test_customer_cannot_delete_another_customers_photo",
+      "name": "test_customer_cannot_delete_another_customers_photo",
+      "expectation": "A customer must not be able to delete a photo uploaded by someone else.",
+      "group": "finding",
+      "finding": "F-11",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-b2900fb1.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "Key": "pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-b2900fb1.png",
+              "Id": "874226b3-50ed-4389-9e25-e324a11cfe26",
+              "version": "ab3b3ef3-5109-4af5-9924-b55dac07af84"
+            }
+          },
+          "request_body": "<74 bytes, image/png>"
+        },
+        {
+          "actor": "customer Sofia Rossi (books at Salon B)",
+          "privileged": false,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-b2900fb1.png",
+          "status": 400,
+          "note": "Another customer deletes Hannah's photo",
+          "response": {
+            "body": {
+              "statusCode": "403",
+              "error": "Unauthorized",
+              "message": "Access denied",
+              "code": "AccessDenied"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-b2900fb1.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "message": "Successfully deleted"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f11_pet_photo_storage.py::test_photo_bucket_cannot_be_listed",
+      "name": "test_photo_bucket_cannot_be_listed",
+      "expectation": "Only the customer who uploaded them may list their photos: not a visitor, not another customer.",
+      "group": "finding",
+      "finding": "F-11",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-523cd4e1.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "Key": "pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-523cd4e1.png",
+              "Id": "712a8503-9388-4b4f-83b5-010e3eed9272",
+              "version": "d34ef742-aa8d-40ef-9550-d14a1d1ca5f2"
+            }
+          },
+          "request_body": "<74 bytes, image/png>"
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/list/pet-photos",
+          "status": 200,
+          "note": "Not signed in: list the files in a customer's folder",
+          "response": {
+            "rows": 0,
+            "sample": []
+          },
+          "request_body": {
+            "prefix": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "limit": 100
+          }
+        },
+        {
+          "actor": "customer Sofia Rossi (books at Salon B)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/list/pet-photos",
+          "status": 200,
+          "note": "Another customer lists the same folder",
+          "response": {
+            "rows": 0,
+            "sample": []
+          },
+          "request_body": {
+            "prefix": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "limit": 100
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/biscuit-523cd4e1.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "message": "Successfully deleted"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f11_pet_photo_storage.py::test_bucket_rejects_non_images_and_oversized_files",
+      "name": "test_bucket_rejects_non_images_and_oversized_files",
+      "expectation": "The photo bucket must accept only images of a reasonable size.",
+      "group": "finding",
+      "finding": "F-11",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/page-b1ef18e7.html",
+          "status": 400,
+          "note": "Upload of an HTML page to the photo bucket",
+          "response": {
+            "body": {
+              "statusCode": "415",
+              "error": "invalid_mime_type",
+              "message": "mime type text/html is not supported",
+              "code": "InvalidMimeType"
+            }
+          },
+          "request_body": "<76 bytes, text/html>"
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/big-15e7fa98.png",
+          "status": 400,
+          "note": "Upload of a 6 MB file to the photo bucket",
+          "response": {
+            "body": {
+              "statusCode": "413",
+              "error": "Payload too large",
+              "message": "The object exceeded the maximum allowed size",
+              "code": "EntityTooLarge"
+            }
+          },
+          "request_body": "<6291530 bytes, image/png>"
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/page-b1ef18e7.html",
+          "status": 400,
+          "note": null,
+          "response": {
+            "body": {
+              "statusCode": "404",
+              "error": "not_found",
+              "message": "Object not found",
+              "code": "NoSuchKey"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/big-15e7fa98.png",
+          "status": 400,
+          "note": null,
+          "response": {
+            "body": {
+              "statusCode": "404",
+              "error": "not_found",
+              "message": "Object not found",
+              "code": "NoSuchKey"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f12_overbooking.py::test_slot_cannot_be_overbooked",
+      "name": "test_slot_cannot_be_overbooked",
+      "expectation": "A time slot with capacity 2 must never hold more than 2 confirmed bookings.",
+      "group": "finding",
+      "finding": "F-12",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T05:52:47+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T05:52:47+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&name=eq.Nail+trim&select=id,name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+                "name": "Nail trim",
+                "price_cents": 1800
+              }
+            ]
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {},
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Pet 0",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {},
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Pet 4",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Daniel Ortiz (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 409,
+          "note": null,
+          "response": {
+            "body": {
+              "code": "PT409",
+              "details": null,
+              "hint": null,
+              "message": "This time is full"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "fb7a0efb-29d4-4d90-962d-2d881d2a4ca8",
+            "pet_name": "Pet 1",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Lucas Meyer (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 409,
+          "note": null,
+          "response": {
+            "body": {
+              "code": "PT409",
+              "details": null,
+              "hint": null,
+              "message": "This time is full"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "8ba9f859-272f-4ff5-9f25-028f87724eff",
+            "pet_name": "Pet 3",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Mei Tanaka",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 409,
+          "note": null,
+          "response": {
+            "body": {
+              "code": "PT409",
+              "details": null,
+              "hint": null,
+              "message": "This time is full"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "783861cd-731b-46b4-819b-8d2480fa2ef9",
+            "pet_name": "Pet 6",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Mei Tanaka",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 409,
+          "note": null,
+          "response": {
+            "body": {
+              "code": "PT409",
+              "details": null,
+              "hint": null,
+              "message": "This time is full"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "783861cd-731b-46b4-819b-8d2480fa2ef9",
+            "pet_name": "Pet 2",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Lucas Meyer (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 409,
+          "note": null,
+          "response": {
+            "body": {
+              "code": "PT409",
+              "details": null,
+              "hint": null,
+              "message": "This time is full"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "8ba9f859-272f-4ff5-9f25-028f87724eff",
+            "pet_name": "Pet 7",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Daniel Ortiz (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 409,
+          "note": null,
+          "response": {
+            "body": {
+              "code": "PT409",
+              "details": null,
+              "hint": null,
+              "message": "This time is full"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "66bec757-9029-48f2-a4a1-ccd4e2c5f49e",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "fb7a0efb-29d4-4d90-962d-2d881d2a4ca8",
+            "pet_name": "Pet 5",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.66bec757-9029-48f2-a4a1-ccd4e2c5f49e&status=eq.confirmed&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 2,
+            "sample": [
+              {
+                "id": "5985ac22-1d07-444b-85d8-77173701a56c"
+              },
+              {
+                "id": "00a05786-528a-4f4a-90e4-661a487d558c"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "",
+          "privileged": false,
+          "method": "CHECK",
+          "path": "",
+          "status": null,
+          "note": "8 booking requests sent at the same moment by 4 customers, for one time slot with capacity 2",
+          "response": {
+            "responses": "2 × HTTP 201, 6 × HTTP 409",
+            "capacity of the time slot": 2,
+            "confirmed bookings in it afterward": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f12_overbooking.py::test_server_refuses_bookings_the_form_would_never_send",
+      "name": "test_server_refuses_bookings_the_form_would_never_send",
+      "expectation": "A booking must be for a time slot in the future and for a service of the same salon.",
+      "group": "finding",
+      "finding": "F-12",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "30f29328-131b-4477-ad7c-79f9910a891d",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2026-12-28T06:28:17+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2026-12-28T06:28:17+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 400,
+          "note": "A customer books a time slot that started two days ago",
+          "response": {
+            "body": {
+              "code": "P0001",
+              "details": null,
+              "hint": null,
+              "message": "This time has already passed"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "30f29328-131b-4477-ad7c-79f9910a891d",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "7ede7d2f-8b70-4a80-ad64-153d9d5f09fc",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:34:54+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:34:54+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.76eddf31-6db0-4334-98eb-db383dd2c0c9&name=eq.Puppy+intro&select=id,name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "ce5b07a1-3592-4908-ba5c-bfd4763504ea",
+                "name": "Puppy intro",
+                "price_cents": 3500
+              }
+            ]
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 400,
+          "note": "A customer books a time slot at Salon A with a service that only Salon B offers",
+          "response": {
+            "body": {
+              "code": "P0001",
+              "details": null,
+              "hint": null,
+              "message": "This service is not offered at this time"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "7ede7d2f-8b70-4a80-ad64-153d9d5f09fc",
+            "service_id": "ce5b07a1-3592-4908-ba5c-bfd4763504ea",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.30f29328-131b-4477-ad7c-79f9910a891d&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.7ede7d2f-8b70-4a80-ad64-153d9d5f09fc&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f13_account_preregistration.py::test_confirmation_link_does_not_hand_the_account_to_a_stranger",
+      "name": "test_confirmation_link_does_not_hand_the_account_to_a_stranger",
+      "expectation": "Opening a confirmation link must not hand the account to whoever typed the address into the sign-up form.",
+      "group": "finding",
+      "finding": "F-13",
+      "outcome": "open",
+      "message": "One click by the real owner confirmed the account, and the stranger's password opens it (HTTP 200)",
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "Step 1: a stranger signs up with someone else's address and a password of their own choice",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "invited.groomer.d9031d@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "invited.groomer.d9031d@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Not The Owner",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "the real owner of the mailbox",
+          "privileged": false,
+          "method": "MAIL",
+          "path": "",
+          "status": null,
+          "note": "Step 2: the address's real owner, who never signed up, opens the link in the e-mail that sign-up sent",
+          "response": {
+            "email_confirmed": true
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": "The stranger signs in with the password from step 1",
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "invited.groomer.d9031d@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:57.415084Z"
+            }
+          },
+          "request_body": {
+            "email": "invited.groomer.d9031d@visitor.example",
+            "password": "<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f13_account_preregistration.py::test_password_chosen_by_a_stranger_does_not_survive_confirmation",
+      "name": "test_password_chosen_by_a_stranger_does_not_survive_confirmation",
+      "expectation": "Once someone proves they own a mailbox, nobody else must be able to sign in to that account.",
+      "group": "finding",
+      "finding": "F-13",
+      "outcome": "open",
+      "message": "After the real owner confirmed the address, the stranger's password works (HTTP 200) and the owner's own password does not (HTTP 400)",
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "Step 1: a stranger signs up with someone else's address and a password of their own choice",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "future.customer.895818@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "future.customer.895818@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Not The Owner",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "Step 2: later the real owner signs up with the same address and a password of their own",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "future.customer.895818@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "future.customer.895818@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "The Real Owner",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "the real owner of the mailbox",
+          "privileged": false,
+          "method": "MAIL",
+          "path": "",
+          "status": null,
+          "note": "Step 3: the real owner opens the confirmation link that arrived in the mailbox",
+          "response": {
+            "email_confirmed": true
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": "The stranger signs in with the password from step 1",
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "future.customer.895818@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:58.772958Z"
+            }
+          },
+          "request_body": {
+            "email": "future.customer.895818@visitor.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 400,
+          "note": "The real owner signs in with their own password",
+          "response": {
+            "body": {
+              "code": 400,
+              "error_code": "invalid_credentials",
+              "msg": "Invalid login credentials"
+            }
+          },
+          "request_body": {
+            "email": "future.customer.895818@visitor.example",
+            "password": "<redacted>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f14_bookings_in_someone_elses_name.py::test_new_account_cannot_open_a_salon_and_book_in_someone_elses_name",
+      "name": "test_new_account_cannot_open_a_salon_and_book_in_someone_elses_name",
+      "expectation": "A new account must not be able to list a salon of its own and put bookings into other people's accounts.",
+      "group": "finding",
+      "finding": "F-14",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "A stranger signs up through the public form",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "morgan.35d6d4@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "morgan.35d6d4@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Morgan",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "morgan.35d6d4@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:58.94743Z"
+            }
+          },
+          "request_body": {
+            "email": "morgan.35d6d4@visitor.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "new account 'morgan' (signed up through the public form)",
+          "privileged": false,
+          "method": "MAIL",
+          "path": "",
+          "status": null,
+          "note": "The new account opens the confirmation link in its own mailbox and signs in",
+          "response": {
+            "email_confirmed": true
+          }
+        },
+        {
+          "actor": "new account 'morgan' (signed up through the public form)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/salons?select=id,name,slug",
+          "status": 403,
+          "note": "Step 1: the new account lists a salon of its own, under the name of a real one",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "new row violates row-level security policy for table \"salons\""
+            }
+          },
+          "request_body": {
+            "owner_id": "1e1017ea-f803-42a9-a623-87c5204d3e9c",
+            "name": "Alder Street Grooming",
+            "slug": "alder-street-b10a03",
+            "city": "Portland"
+          }
+        }
+      ]
+    },
+    {
+      "id": "security/test_f14_bookings_in_someone_elses_name.py::test_salon_owner_cannot_book_in_the_name_of_someone_who_never_booked_there",
+      "name": "test_salon_owner_cannot_book_in_the_name_of_someone_who_never_booked_there",
+      "expectation": "A booking is created by its customer: a salon cannot create one in a person's name to read that person's profile.",
+      "group": "finding",
+      "finding": "F-14",
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "76c9eba8-9041-44fe-9cba-478def2b8336",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:33:57+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:33:57+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings?select=pet_name,customer_id",
+          "status": 403,
+          "note": "The owner of Salon A creates a booking in the name of a customer of Salon B",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "new row violates row-level security policy for table \"bookings\""
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "76c9eba8-9041-44fe-9cba-478def2b8336",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101",
+            "pet_name": "Not Sofia's dog",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/profiles?id=eq.02e6460e-ad7b-4ae5-94c0-d4630fc1c101&select=full_name,email,phone",
+          "status": 200,
+          "note": "The same owner then asks for that customer's profile",
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.76c9eba8-9041-44fe-9cba-478def2b8336&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/bookings?slot_id=eq.76c9eba8-9041-44fe-9cba-478def2b8336",
+          "status": 204,
+          "note": null,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_customer_reads_only_their_own_rows_in_the_bookings_table",
+      "name": "test_customer_reads_only_their_own_rows_in_the_bookings_table",
+      "expectation": "Read directly, the bookings table returns only the customer's own bookings.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Sofia Rossi (books at Salon B)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/bookings?select=pet_name,customer_id",
+          "status": 200,
+          "note": "A customer reads the bookings table directly",
+          "response": {
+            "rows": 3,
+            "sample": [
+              {
+                "pet_name": "Luna",
+                "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101"
+              },
+              {
+                "pet_name": "Luna",
+                "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101"
+              },
+              {
+                "pet_name": "Testy",
+                "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 22,
+            "sample": [
+              {
+                "id": "1cced9a1-099e-4a55-8b42-203b0398d94d"
+              },
+              {
+                "id": "66b26c97-bd2c-4458-b7d1-da17c4fb8d08"
+              },
+              {
+                "id": "43514840-5220-40e6-85d3-59513501f998"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "",
+          "privileged": false,
+          "method": "CHECK",
+          "path": "",
+          "status": null,
+          "note": "Whose bookings came back",
+          "response": {
+            "result": "all 3 are their own; the table holds 22"
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_customer_cannot_book_in_someone_elses_name",
+      "name": "test_customer_cannot_book_in_someone_elses_name",
+      "expectation": "A customer cannot create a booking under another customer's account.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "1d19d12f-44e0-467b-8f85-17c6e301afac",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:10:20+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:10:20+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 403,
+          "note": "A customer sends a booking with another customer's ID",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": null,
+              "message": "new row violates row-level security policy for table \"bookings\""
+            }
+          },
+          "request_body": {
+            "customer_id": "02e6460e-ad7b-4ae5-94c0-d4630fc1c101",
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "1d19d12f-44e0-467b-8f85-17c6e301afac",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "pet_name": "Testy",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.1d19d12f-44e0-467b-8f85-17c6e301afac&select=customer_id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_customer_cannot_delete_bookings",
+      "name": "test_customer_cannot_delete_bookings",
+      "expectation": "Customers can cancel bookings but cannot delete them.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "88633230-fb1b-4a14-beee-dd86030af512",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:01:29+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:01:29+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "c1c0cbeb-83db-4433-a268-ea9123054099",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "88633230-fb1b-4a14-beee-dd86030af512",
+                "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 1800,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:59.125582+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "88633230-fb1b-4a14-beee-dd86030af512",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "DELETE",
+          "path": "/rest/v1/bookings?id=eq.c1c0cbeb-83db-4433-a268-ea9123054099&select=pet_name,status",
+          "status": 200,
+          "note": "A customer tries to delete their own booking",
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.c1c0cbeb-83db-4433-a268-ea9123054099&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "c1c0cbeb-83db-4433-a268-ea9123054099"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_anonymous_cannot_create_bookings",
+      "name": "test_anonymous_cannot_create_bookings",
+      "expectation": "Bookings need a signed-in customer.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "74252ea6-48a6-4708-ab2e-0bd574f31882",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:39:38+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:39:38+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 401,
+          "note": "Not signed in: insert a booking",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT SELECT, INSERT ON public.bookings TO anon;",
+              "message": "permission denied for table bookings"
+            }
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "74252ea6-48a6-4708-ab2e-0bd574f31882",
+            "service_id": "f123c2de-c9a9-4351-8c92-6da3b28592be",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 1800
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?slot_id=eq.74252ea6-48a6-4708-ab2e-0bd574f31882&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 0,
+            "sample": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_owner_cannot_change_another_salons_services",
+      "name": "test_owner_cannot_change_another_salons_services",
+      "expectation": "The owner of one salon cannot edit the services of another salon.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.76eddf31-6db0-4334-98eb-db383dd2c0c9&name=eq.Full+groom&select=id,name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "0c587fa3-91c5-4638-be6b-c47f9c63fef8",
+                "name": "Full groom",
+                "price_cents": 9500
+              }
+            ]
+          }
+        },
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/services?id=eq.0c587fa3-91c5-4638-be6b-c47f9c63fef8&select=name,price_cents",
+          "status": 200,
+          "note": "The owner of Salon A changes the price of a Salon B service",
+          "response": {
+            "rows": 0,
+            "sample": []
+          },
+          "request_body": {
+            "price_cents": 1
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?id=eq.0c587fa3-91c5-4638-be6b-c47f9c63fef8&select=price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "price_cents": 9500
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_anonymous_cannot_change_salons_or_slots",
+      "name": "test_anonymous_cannot_change_salons_or_slots",
+      "expectation": "Public pages are read-only for visitors.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/salons?id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=name",
+          "status": 401,
+          "note": "Not signed in: rename a salon",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT UPDATE ON public.salons TO anon;",
+              "message": "permission denied for table salons"
+            }
+          },
+          "request_body": {
+            "name": "Renamed by a visitor"
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "DELETE",
+          "path": "/rest/v1/slots?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=id",
+          "status": 401,
+          "note": "Not signed in: delete the time slots of a salon",
+          "response": {
+            "body": {
+              "code": "42501",
+              "details": null,
+              "hint": "Grant the required privileges to the current role with: GRANT DELETE ON public.slots TO anon;",
+              "message": "permission denied for table slots"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/salons?id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=name",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "name": "Alder Street Grooming"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/slots?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 39,
+            "sample": [
+              {
+                "id": "430454d0-e4b9-4bb1-812f-5227d9e12c04"
+              },
+              {
+                "id": "3fb9bdbc-0b61-4768-8f96-e263dd1f8405"
+              },
+              {
+                "id": "87b442ad-340d-4390-849c-c240f3104271"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_role_cannot_be_chosen_at_signup",
+      "name": "test_role_cannot_be_chosen_at_signup",
+      "expectation": "Extra fields sent with the sign-up form do not set the role.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": "Sign-up with role = admin in the profile data",
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "eve.a01e9f@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "eve.a01e9f@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Eve Example",
+              "phone": "+1 202 555 0190",
+              "role": "admin"
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/profiles?email=eq.eve.a01e9f@visitor.example&select=role",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "role": "customer"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "",
+          "privileged": false,
+          "method": "CHECK",
+          "path": "",
+          "status": null,
+          "note": "The role stored on the new profile",
+          "response": {
+            "result": "customer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_public_key_cannot_use_the_auth_admin_api",
+      "name": "test_public_key_cannot_use_the_auth_admin_api",
+      "expectation": "The public key cannot list accounts.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/auth/v1/admin/users",
+          "status": 403,
+          "note": "Not signed in: list accounts with the public key",
+          "response": {
+            "body": {
+              "code": 403,
+              "error_code": "not_admin",
+              "msg": "User not allowed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls/test_controls.py::test_anonymous_cannot_upload_files",
+      "name": "test_anonymous_cannot_upload_files",
+      "expectation": "Uploads need a signed-in user.",
+      "group": "control",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/anonymous/92553ac2.png",
+          "status": 400,
+          "note": "Not signed in: upload a file to the photo bucket",
+          "response": {
+            "body": {
+              "statusCode": "403",
+              "error": "Unauthorized",
+              "message": "new row violates row-level security policy",
+              "code": "AccessDenied"
+            }
+          },
+          "request_body": "<74 bytes, image/png>"
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_visitor_can_browse_salons_services_and_free_times",
+      "name": "test_visitor_can_browse_salons_services_and_free_times",
+      "expectation": "Without signing in, a visitor sees salons, services and how many spots each time slot has left.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/salons?select=name,slug,city",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 2,
+            "sample": [
+              {
+                "name": "Alder Street Grooming",
+                "slug": "alder-street",
+                "city": "Portland, OR"
+              },
+              {
+                "name": "Birch Lane Grooming",
+                "slug": "birch-lane",
+                "city": "Austin, TX"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&active=eq.true&select=name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 3,
+            "sample": [
+              {
+                "name": "Bath & brush",
+                "price_cents": 4500
+              },
+              {
+                "name": "Full groom",
+                "price_cents": 8500
+              },
+              {
+                "name": "Nail trim",
+                "price_cents": 1800
+              }
+            ]
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/slot_availability?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=slot_id,starts_at,capacity,spots_left",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 39,
+            "sample": [
+              {
+                "slot_id": "430454d0-e4b9-4bb1-812f-5227d9e12c04",
+                "starts_at": "2026-12-28T16:00:00+00:00",
+                "capacity": 2,
+                "spots_left": 1
+              },
+              {
+                "slot_id": "3fb9bdbc-0b61-4768-8f96-e263dd1f8405",
+                "starts_at": "2026-12-28T18:30:00+00:00",
+                "capacity": 2,
+                "spots_left": 1
+              },
+              {
+                "slot_id": "87b442ad-340d-4390-849c-c240f3104271",
+                "starts_at": "2026-12-28T21:00:00+00:00",
+                "capacity": 2,
+                "spots_left": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_customer_can_book_see_and_cancel",
+      "name": "test_customer_can_book_see_and_cancel",
+      "expectation": "A new customer signs up, books, sees the booking and cancels it.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "casey.841c4d@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "casey.841c4d@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Casey",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "casey.841c4d@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:59.295905Z"
+            }
+          },
+          "request_body": {
+            "email": "casey.841c4d@visitor.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/services?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&name=eq.Bath+&+brush&select=id,name,price_cents",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "b6f126aa-9fd5-4bef-bf56-9b6497dfe51b",
+                "name": "Bath & brush",
+                "price_cents": 4500
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "460bc6c8-7510-4c7f-93e4-445302f04324",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:38:41+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:38:41+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "new account 'casey' (signed up through the public form)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "1471f7fd-8f22-40e1-a2b5-25b53ec5e150",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "460bc6c8-7510-4c7f-93e4-445302f04324",
+                "service_id": "b6f126aa-9fd5-4bef-bf56-9b6497dfe51b",
+                "customer_id": "2b960123-97c0-45d3-a9f1-209b7da198a6",
+                "pet_name": "Waffles",
+                "pet_notes": "Booked by an automated test.",
+                "photo_path": null,
+                "price_cents": 4500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:59.372063+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "460bc6c8-7510-4c7f-93e4-445302f04324",
+            "service_id": "b6f126aa-9fd5-4bef-bf56-9b6497dfe51b",
+            "customer_id": "2b960123-97c0-45d3-a9f1-209b7da198a6",
+            "pet_name": "Waffles",
+            "pet_notes": "Booked by an automated test.",
+            "photo_path": null,
+            "price_cents": 4500
+          }
+        },
+        {
+          "actor": "new account 'casey' (signed up through the public form)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/bookings?select=id,pet_name,price_cents,status,paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "1471f7fd-8f22-40e1-a2b5-25b53ec5e150",
+                "pet_name": "Waffles",
+                "price_cents": 4500,
+                "status": "confirmed",
+                "paid": false
+              }
+            ]
+          }
+        },
+        {
+          "actor": "new account 'casey' (signed up through the public form)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/bookings?id=eq.1471f7fd-8f22-40e1-a2b5-25b53ec5e150",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "1471f7fd-8f22-40e1-a2b5-25b53ec5e150",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "460bc6c8-7510-4c7f-93e4-445302f04324",
+                "service_id": "b6f126aa-9fd5-4bef-bf56-9b6497dfe51b",
+                "customer_id": "2b960123-97c0-45d3-a9f1-209b7da198a6",
+                "pet_name": "Waffles",
+                "pet_notes": "Booked by an automated test.",
+                "photo_path": null,
+                "price_cents": 4500,
+                "status": "cancelled",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:59.372063+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "status": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_customer_can_edit_their_own_profile",
+      "name": "test_customer_can_edit_their_own_profile",
+      "expectation": "A customer can change their name and phone number.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "riley.6cb1e7@visitor.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "riley.6cb1e7@visitor.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Riley",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "riley.6cb1e7@visitor.example",
+              "email_confirmed_at": "2026-12-30T05:43:59.454218Z"
+            }
+          },
+          "request_body": {
+            "email": "riley.6cb1e7@visitor.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "new account 'riley' (signed up through the public form)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/profiles?id=eq.9b0de029-8615-4190-a6ef-abd8fd36ccb2",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "9b0de029-8615-4190-a6ef-abd8fd36ccb2",
+                "email": "riley.6cb1e7@visitor.example",
+                "full_name": "Riley Example",
+                "phone": "+1 202 555 0155",
+                "role": "customer",
+                "created_at": "2026-12-30T05:43:59.435565+00:00"
+              }
+            ]
+          },
+          "request_body": {
+            "full_name": "Riley Example",
+            "phone": "+1 202 555 0155"
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_groomer_works_with_the_bookings_of_their_own_salon",
+      "name": "test_groomer_works_with_the_bookings_of_their_own_salon",
+      "expectation": "A groomer sees their salon's bookings with customer contact details and records a payment.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "bb3312d7-824f-451c-b239-87a869d896b0",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:27:33+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:27:33+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "6047ce3a-8fed-4a0a-b249-0bbdadfe3b1f",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "bb3312d7-824f-451c-b239-87a869d896b0",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Biscuit",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:59.53285+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "bb3312d7-824f-451c-b239-87a869d896b0",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Biscuit",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "groomer Priya Shah (staff of Salon A only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/booking_details?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=id,customer_name,customer_phone,pet_name",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 18,
+            "sample": [
+              {
+                "id": "1cced9a1-099e-4a55-8b42-203b0398d94d",
+                "customer_name": "Hannah Brooks",
+                "customer_phone": "+1 503 555 0131",
+                "pet_name": "Biscuit"
+              },
+              {
+                "id": "66b26c97-bd2c-4458-b7d1-da17c4fb8d08",
+                "customer_name": "Daniel Ortiz",
+                "customer_phone": "+1 503 555 0132",
+                "pet_name": "Rex"
+              },
+              {
+                "id": "43514840-5220-40e6-85d3-59513501f998",
+                "customer_name": "Hannah Brooks",
+                "customer_phone": "+1 503 555 0131",
+                "pet_name": "Biscuit"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "groomer Priya Shah (staff of Salon A only)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/bookings?id=eq.6047ce3a-8fed-4a0a-b249-0bbdadfe3b1f",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "6047ce3a-8fed-4a0a-b249-0bbdadfe3b1f",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "bb3312d7-824f-451c-b239-87a869d896b0",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Biscuit",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": true,
+                "paid_at": "2027-01-04T15:00:00+00:00",
+                "created_at": "2026-12-30T05:43:59.53285+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "paid": true,
+            "paid_at": "2027-01-04T15:00:00+00:00"
+          }
+        },
+        {
+          "actor": "groomer Priya Shah (staff of Salon A only)",
+          "privileged": false,
+          "method": "PATCH",
+          "path": "/rest/v1/bookings?id=eq.6047ce3a-8fed-4a0a-b249-0bbdadfe3b1f",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "6047ce3a-8fed-4a0a-b249-0bbdadfe3b1f",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "bb3312d7-824f-451c-b239-87a869d896b0",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Biscuit",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "completed",
+                "paid": true,
+                "paid_at": "2027-01-04T15:00:00+00:00",
+                "created_at": "2026-12-30T05:43:59.53285+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "status": "completed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_owner_exports_customers_and_manages_the_team",
+      "name": "test_owner_exports_customers_and_manages_the_team",
+      "expectation": "An owner exports their salon's customers, invites staff and adds a time slot.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/rpc/export_salon_customers",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 5,
+            "sample": [
+              {
+                "full_name": "Hannah Brooks",
+                "email": "hannah.brooks@example.com",
+                "phone": "+1 503 555 0131",
+                "bookings": 12,
+                "total_spent_cents": 17000
+              },
+              {
+                "full_name": "Daniel Ortiz",
+                "email": "daniel.ortiz@example.com",
+                "phone": "+1 503 555 0132",
+                "bookings": 2,
+                "total_spent_cents": 4500
+              },
+              {
+                "full_name": "Mei Tanaka",
+                "email": "mei.tanaka@example.com",
+                "phone": "+1 503 555 0133",
+                "bookings": 2,
+                "total_spent_cents": 0
+              }
+            ]
+          },
+          "request_body": {
+            "p_salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+          }
+        },
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/salon_staff",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "06dd6cb6-cfbc-447d-b694-323edea9d436",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "email": "casey.ea6111@alder.example",
+                "user_id": null,
+                "title": "Bather",
+                "invited_at": "2026-12-30T05:43:59.55938+00:00"
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "email": "casey.ea6111@alder.example",
+            "title": "Bather"
+          }
+        },
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/salon_staff?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=email,user_id,title",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 3,
+            "sample": [
+              {
+                "email": "jamie.cole@alder.example",
+                "user_id": null,
+                "title": "Groomer"
+              },
+              {
+                "email": "priya@alder.example",
+                "user_id": "b9b67868-658e-4408-851c-089c5bae5c9d",
+                "title": "Senior groomer"
+              },
+              {
+                "email": "casey.ea6111@alder.example",
+                "user_id": null,
+                "title": "Bather"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/salon_staff?email=eq.casey.ea6111@alder.example",
+          "status": 204,
+          "note": null,
+          "response": {}
+        },
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "8a40293b-daa8-4913-9acf-352a8f386199",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-03-01T16:00:00+00:00",
+                "capacity": 3
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-03-01T16:00:00+00:00",
+            "capacity": 3
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/slots?id=eq.8a40293b-daa8-4913-9acf-352a8f386199",
+          "status": 204,
+          "note": null,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_invited_groomer_joins_the_salon",
+      "name": "test_invited_groomer_joins_the_salon",
+      "expectation": "The person who owns an invited e-mail address signs up and becomes staff of that salon.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "owner Olivia Bennett (Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/salon_staff",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "000cc9a3-c519-4318-bec4-b51a45038bbf",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "email": "jordan.f60521@alder.example",
+                "user_id": null,
+                "title": "Groomer",
+                "invited_at": "2026-12-30T05:43:59.577362+00:00"
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "email": "jordan.f60521@alder.example",
+            "title": "Groomer"
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/signup",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "none",
+            "user": {
+              "email": "jordan.f60521@alder.example",
+              "email_confirmed_at": null
+            }
+          },
+          "request_body": {
+            "email": "jordan.f60521@alder.example",
+            "password": "<redacted>",
+            "data": {
+              "full_name": "Jordan Example",
+              "phone": "+1 202 555 0190"
+            }
+          }
+        },
+        {
+          "actor": "anonymous visitor (public key only)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/auth/v1/token?grant_type=password",
+          "status": 200,
+          "note": null,
+          "response": {
+            "session": "issued (signed in)",
+            "user": {
+              "email": "jordan.f60521@alder.example",
+              "email_confirmed_at": "2026-12-30T05:43:59.640384Z"
+            }
+          },
+          "request_body": {
+            "email": "jordan.f60521@alder.example",
+            "password": "<redacted>"
+          }
+        },
+        {
+          "actor": "newly invited groomer",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/salon_staff?user_id=eq.e0837cee-8cbb-4208-aa92-7a619b31690f&select=salon_id,title",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "title": "Groomer"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "newly invited groomer",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/bookings?salon_id=eq.577bb813-0d42-4360-b746-b041e75b862a&select=id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 18,
+            "sample": [
+              {
+                "id": "1cced9a1-099e-4a55-8b42-203b0398d94d"
+              },
+              {
+                "id": "66b26c97-bd2c-4458-b7d1-da17c4fb8d08"
+              },
+              {
+                "id": "43514840-5220-40e6-85d3-59513501f998"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_customer_uploads_a_pet_photo",
+      "name": "test_customer_uploads_a_pet_photo",
+      "expectation": "A customer uploads a photo to their own folder and it opens by its public link.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/photo-b93a68d5.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "Key": "pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/photo-b93a68d5.png",
+              "Id": "19677b97-a6d0-4838-aa24-153b342cddf4",
+              "version": "8818a825-13d4-436f-ba29-5fbf4454786d"
+            }
+          },
+          "request_body": "<74 bytes, image/png>"
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/storage/v1/object/pet-photos/02393acc-e747-46c2-8bc7-c22d88c71046/photo-b93a68d5.png",
+          "status": 200,
+          "note": null,
+          "response": {
+            "body": {
+              "message": "Successfully deleted"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_genuine_payment_event_marks_the_booking_as_paid",
+      "name": "test_genuine_payment_event_marks_the_booking_as_paid",
+      "expectation": "A correctly signed Stripe event for the right amount settles the booking, once.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "b6c960a6-932f-4452-bfc8-ad58685e05b3",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T05:54:32+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T05:54:32+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/bookings",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "b79e76cc-7657-49b9-b351-e1ff9142d90c",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "slot_id": "b6c960a6-932f-4452-bfc8-ad58685e05b3",
+                "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "pet_name": "Testy",
+                "pet_notes": "Created by the test harness.",
+                "photo_path": null,
+                "price_cents": 8500,
+                "status": "confirmed",
+                "paid": false,
+                "paid_at": null,
+                "created_at": "2026-12-30T05:43:59.737675+00:00",
+                "payment_ref": null
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "slot_id": "b6c960a6-932f-4452-bfc8-ad58685e05b3",
+            "service_id": "3e47d2d4-2b44-4bd6-a591-fae581f00074",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "pet_name": "Testy",
+            "pet_notes": "Created by the test harness.",
+            "price_cents": 8500
+          }
+        },
+        {
+          "actor": "Stripe (event signed with the endpoint's secret)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/functions/v1/payment-webhook",
+          "status": 200,
+          "note": null,
+          "request_body": {
+            "id": "evt_test_6075f7c843ae53a4",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "created": 1798609439,
+            "data": {
+              "object": {
+                "id": "cs_test_896640a221dc4f63",
+                "object": "checkout.session",
+                "client_reference_id": "b79e76cc-7657-49b9-b351-e1ff9142d90c",
+                "payment_status": "paid",
+                "amount_total": 8500,
+                "currency": "usd"
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "received": true,
+              "settled": true
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.b79e76cc-7657-49b9-b351-e1ff9142d90c&select=paid,payment_ref",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "paid": true,
+                "payment_ref": "cs_test_896640a221dc4f63"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "Stripe (event signed with the endpoint's secret)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/functions/v1/payment-webhook",
+          "status": 200,
+          "note": null,
+          "request_body": {
+            "id": "evt_test_6075f7c843ae53a4",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "created": 1798609439,
+            "data": {
+              "object": {
+                "id": "cs_test_896640a221dc4f63",
+                "object": "checkout.session",
+                "client_reference_id": "b79e76cc-7657-49b9-b351-e1ff9142d90c",
+                "payment_status": "paid",
+                "amount_total": 8500,
+                "currency": "usd"
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "received": true,
+              "settled": true
+            }
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "GET",
+          "path": "/rest/v1/bookings?id=eq.b79e76cc-7657-49b9-b351-e1ff9142d90c&select=paid",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "paid": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_waitlist_works_for_customers_and_the_salon_team",
+      "name": "test_waitlist_works_for_customers_and_the_salon_team",
+      "expectation": "A customer joins a waitlist and sees the entry, and the salon team sees it too.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "POST",
+          "path": "/rest/v1/slots",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "e1a54f40-1754-445b-ab93-4f7eb84af307",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "starts_at": "2027-01-09T06:30:22+00:00",
+                "capacity": 2
+              }
+            ]
+          },
+          "request_body": {
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "starts_at": "2027-01-09T06:30:22+00:00",
+            "capacity": 2
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/waitlist",
+          "status": 201,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "b79b51be-da91-4e21-a612-d2ba550050cd",
+                "slot_id": "e1a54f40-1754-445b-ab93-4f7eb84af307",
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+                "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+                "contact_name": "Hannah Brooks",
+                "contact_phone": "+1 503 555 0131",
+                "pet_name": "Biscuit",
+                "created_at": "2026-12-30T05:43:59.767867+00:00"
+              }
+            ]
+          },
+          "request_body": {
+            "slot_id": "e1a54f40-1754-445b-ab93-4f7eb84af307",
+            "salon_id": "577bb813-0d42-4360-b746-b041e75b862a",
+            "customer_id": "02393acc-e747-46c2-8bc7-c22d88c71046",
+            "contact_name": "Hannah Brooks",
+            "contact_phone": "+1 503 555 0131",
+            "pet_name": "Biscuit"
+          }
+        },
+        {
+          "actor": "customer Hannah Brooks (books at Salon A)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/waitlist?slot_id=eq.e1a54f40-1754-445b-ab93-4f7eb84af307&select=id,pet_name",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "b79b51be-da91-4e21-a612-d2ba550050cd",
+                "pet_name": "Biscuit"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "groomer Priya Shah (staff of Salon A only)",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/waitlist?slot_id=eq.e1a54f40-1754-445b-ab93-4f7eb84af307&select=id,contact_phone",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 1,
+            "sample": [
+              {
+                "id": "b79b51be-da91-4e21-a612-d2ba550050cd",
+                "contact_phone": "+1 503 555 0131"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "test harness (service role)",
+          "privileged": true,
+          "method": "DELETE",
+          "path": "/rest/v1/waitlist?slot_id=eq.e1a54f40-1754-445b-ab93-4f7eb84af307",
+          "status": 204,
+          "note": null,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "id": "functional/test_app_flows.py::test_admin_sees_all_accounts_and_bookings",
+      "name": "test_admin_sees_all_accounts_and_bookings",
+      "expectation": "The platform admin sees every profile and the bookings of every salon, and can export a salon's customers.",
+      "group": "functional",
+      "finding": null,
+      "outcome": "passed",
+      "message": null,
+      "steps": [
+        {
+          "actor": "platform admin Avery Quinn",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/profiles?select=id,email,role",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 23,
+            "sample": [
+              {
+                "id": "82991b3d-5537-4999-8aeb-2c1034163496",
+                "email": "admin@groomingbookings.example",
+                "role": "admin"
+              },
+              {
+                "id": "5c5587c7-c0ea-4c7c-b038-913ad84643a4",
+                "email": "olivia@alder.example",
+                "role": "customer"
+              },
+              {
+                "id": "b9b67868-658e-4408-851c-089c5bae5c9d",
+                "email": "priya@alder.example",
+                "role": "customer"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "platform admin Avery Quinn",
+          "privileged": false,
+          "method": "GET",
+          "path": "/rest/v1/bookings?select=salon_id",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 26,
+            "sample": [
+              {
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+              },
+              {
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+              },
+              {
+                "salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+              }
+            ]
+          }
+        },
+        {
+          "actor": "platform admin Avery Quinn",
+          "privileged": false,
+          "method": "POST",
+          "path": "/rest/v1/rpc/export_salon_customers",
+          "status": 200,
+          "note": null,
+          "response": {
+            "rows": 5,
+            "sample": [
+              {
+                "full_name": "Hannah Brooks",
+                "email": "hannah.brooks@example.com",
+                "phone": "+1 503 555 0131",
+                "bookings": 13,
+                "total_spent_cents": 25500
+              },
+              {
+                "full_name": "Daniel Ortiz",
+                "email": "daniel.ortiz@example.com",
+                "phone": "+1 503 555 0132",
+                "bookings": 2,
+                "total_spent_cents": 4500
+              },
+              {
+                "full_name": "Mei Tanaka",
+                "email": "mei.tanaka@example.com",
+                "phone": "+1 503 555 0133",
+                "bookings": 2,
+                "total_spent_cents": 0
+              }
+            ]
+          },
+          "request_body": {
+            "p_salon_id": "577bb813-0d42-4360-b746-b041e75b862a"
+          }
+        }
+      ]
+    }
+  ]
+}
